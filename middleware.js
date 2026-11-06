@@ -55,14 +55,18 @@ export async function middleware(request) {
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
     const isSchoolAdmin = roles.includes("SCHOOL_ADMIN");
     const isStudent = roles.includes("STUDENT");
-
+  const isLibrarian = roles.includes("LIBRARIAN") || roles.includes("TEACHER");
     // Nếu vào lại trang /login hoặc trang chủ / -> tự động chuyển hướng theo đúng vai trò
     if (pathname === "/login" || pathname === "/") {
-      const targetUrl = isSuperAdmin
-        ? "/admin"
-        : isSchoolAdmin
-        ? "/school-admin"
-        : "/login";
+     const targetUrl = isSuperAdmin
+  ? "/admin"
+  : isSchoolAdmin
+  ? "/school-admin"
+  : isLibrarian
+  ? "/librarian"
+  : isStudent
+  ? "/student"
+  : "/login";
       return NextResponse.redirect(new URL(targetUrl, request.url));
     }
 
@@ -91,10 +95,17 @@ export async function middleware(request) {
         return NextResponse.redirect(new URL("/login", request.url));
       }
     }
+     // 4. Phân luồng vùng /librarian: DÀNH CHO THỦ THƯ (hoặc Admin kiểm tra)
+if (pathname.startsWith("/librarian")) {
+  if (!isLibrarian && !isSuperAdmin && !isSchoolAdmin) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+}
 
     return NextResponse.next();
   }
-  // 4. NẾU CHƯA ĐĂNG NHẬP (KHÔNG CÓ TOKEN HỢP LỆ HOẶC TOKEN ĐÃ HẾT HẠN)
+ 
+  // 5. NẾU CHƯA ĐĂNG NHẬP (KHÔNG CÓ TOKEN HỢP LỆ HOẶC TOKEN ĐÃ HẾT HẠN)
   if (!isPublicPath) {
     // Chặn các route API: trả về 401 JSON để client interceptor TokenAutoRefresher tự động gọi /api/auth/refresh
     if (pathname.startsWith("/api/")) {

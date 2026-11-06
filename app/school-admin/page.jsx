@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 
+
 export default function SchoolAdminDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

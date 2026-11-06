@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+
 :root {
   --color-primary: #2563EB;
   --color-primary-hover: #1D4ED8;
@@ -14,15 +16,86 @@
   --color-border: #E2E8F0;
 
   --color-text: #0F172A;
-  --color-text-muted: #1daed6;
+  --color-text-muted: #64748B;
 
   --radius-card: 16px;
   --radius-button: 10px;
 }
 
+.dark, [data-theme="dark"], html.dark {
+  color-scheme: dark;
+
+  --color-primary: #3B82F6;
+  --color-primary-hover: #60A5FA;
+
+  --color-sidebar: #020617;
+  --color-background: #020617;
+  --color-surface: #0F172A;
+  --color-border: #1E293B;
+
+  --color-text: #F8FAFC;
+  --color-text-muted: #94A3B8;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-text);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Tự động chuyển đổi màu nền và thẻ khi ở Dark Mode cho toàn bộ ứng dụng */
+html.dark body {
+  background-color: #020617 !important;
+  color: #f8fafc !important;
+}
+
+html.dark .bg-white {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+html.dark .bg-\[\#F8F9FA\] {
+  background-color: #020617 !important;
+  color: #f8fafc !important;
+}
+
+html.dark .bg-gray-50 {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+html.dark .bg-gray-100 {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+html.dark .border-gray-100,
+html.dark .border-gray-200 {
+  border-color: #1e293b !important;
+}
+
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-gray-700,
+html.dark .text-\[\#2D3748\] {
+  color: #f8fafc !important;
+}
+
+html.dark .text-gray-600,
+html.dark .text-gray-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-gray-400 {
+  color: #64748b !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
 }
 
 .card {
@@ -44,8 +117,6 @@ body {
   background: var(--color-accent-hover);
   transform: translateY(-1px);
 }
-
-
 
 .school-tooltip-wrapper {
   position: relative;

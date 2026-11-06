@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
+import ImportUsersModal from "@/components/ImportUsersModal";
 
 export default function UsersManagementPage() {
   const toast = useToast();
@@ -17,6 +18,7 @@ export default function UsersManagementPage() {
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
+  const [showImportModal, setShowImportModal] = useState(false);
   const [newUser, setNewUser] = useState({
     username: "",
     password: "",
@@ -251,7 +253,15 @@ export default function UsersManagementPage() {
           </p>
         </div>
 
-        {/* THÔNG BÁO BỘ LỌC TRƯỜNG ĐANG ĐƯỢC CHỌN TỪ HEADER */}
+        {/* NÚT IMPORT EXCEL & THÔNG BÁO BỘ LỌC */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowImportModal(true)}
+            className="text-xs font-bold px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>📥</span> Nhập từ Excel
+          </button>
+        </div>
         <div className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-700 shadow-2xs">
           <span>🏛️ Phạm vi lọc:</span>
           <span className="font-bold text-[#FF9800]">
@@ -708,6 +718,12 @@ export default function UsersManagementPage() {
           </div>
         </div>
       )}
+      <ImportUsersModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={() => fetchUsers()}
+        schoolId={selectedSchoolFilter !== "all" ? selectedSchoolFilter : null}
+      />
     </div>
   );
 }

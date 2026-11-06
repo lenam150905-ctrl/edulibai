@@ -9,10 +9,12 @@ import HeaderSearchBar from "@/components/HeaderSearchBar";
 import UserProfileModal from "@/components/UserProfileModal";
 import EduLibLogo from "@/components/EduLibLogo";
 import TokenAutoRefresher from "@/components/TokenAutoRefresher";
+import ThemeLanguageToggle, { useThemeLanguage } from "@/components/ThemeLanguageToggle";
 
 function SchoolAdminLayoutContent({ children }) {
   const pathname = usePathname();
   const toast = useToast();
+  const { t, colors, isDark } = useThemeLanguage();
 
   const [currentUser, setCurrentUser] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -40,28 +42,28 @@ function SchoolAdminLayoutContent({ children }) {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success("Đăng xuất thành công. Đang chuyển về trang đăng nhập...");
+        toast.success(t("Đăng xuất thành công. Đang chuyển về trang đăng nhập...", "Logged out successfully. Redirecting to login..."));
         setTimeout(() => {
           window.location.replace("/login");
         }, 800);
       } else {
-        toast.error("Không thể đăng xuất lúc này. Vui lòng thử lại!");
+        toast.error(t("Không thể đăng xuất lúc này. Vui lòng thử lại!", "Unable to logout right now. Please try again!"));
         setLoggingOut(false);
       }
     } catch {
-      toast.error("Lỗi kết nối khi đăng xuất!");
+      toast.error(t("Lỗi kết nối khi đăng xuất!", "Connection error while logging out!"));
       setLoggingOut(false);
     }
   };
 
   const navItems = [
-    { name: "Tổng quan trường", href: "/school-admin", icon: "📊" },
-    { name: "Quản lý danh mục", href: "/school-admin/categories", icon: "📂" },
-    { name: "Quản lý học liệu", href: "/school-admin/documents", icon: "📚" },
-    { name: "Quản lý người dùng", href: "/school-admin/users", icon: "👥" },
-    { name: "Lịch sử & Hoạt động", href: "/school-admin/activity", icon: "🕒" },
-    { name: "Tra cứu & Tìm kiếm", href: "/school-admin/search", icon: "🔍" },
-    { name: "Trung tâm thông báo", href: "/school-admin/notifications", icon: "🔔" },
+    { name: t("Tổng quan trường", "School Dashboard"), href: "/school-admin", icon: "📊" },
+    { name: t("Quản lý danh mục", "Category Management"), href: "/school-admin/categories", icon: "📂" },
+    { name: t("Quản lý học liệu", "Document Management"), href: "/school-admin/documents", icon: "📚" },
+    { name: t("Quản lý người dùng", "User Management"), href: "/school-admin/users", icon: "👥" },
+    { name: t("Lịch sử & Hoạt động", "Activity Log"), href: "/school-admin/activity", icon: "🕒" },
+    { name: t("Tra cứu & Tìm kiếm", "Smart Search"), href: "/school-admin/search", icon: "🔍" },
+    { name: t("Trung tâm thông báo", "Notification Center"), href: "/school-admin/notifications", icon: "🔔" },
   ];
 
   const avatarText = (currentUser?.FullName || currentUser?.Username || "AD")
@@ -69,14 +71,27 @@ function SchoolAdminLayoutContent({ children }) {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#2D3748] flex flex-col font-sans">
+    <div
+      className="min-h-screen flex flex-col font-sans transition-colors duration-200"
+      style={{
+        backgroundColor: colors.page,
+        color: colors.text,
+      }}
+    >
       {/* TỰ ĐỘNG LÀM MỚI ACCESS TOKEN KHI HẾT HẠN */}
       <TokenAutoRefresher />
 
       {/* TOP NAVBAR HEADER */}
-      <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-6 sticky top-0 z-40 gap-4">
+      <header
+        className="h-16 border-b flex items-center justify-between px-6 sticky top-0 z-40 gap-4 transition-colors"
+        style={{
+          backgroundColor: colors.surface,
+          color: colors.text,
+          borderColor: colors.border,
+        }}
+      >
         {/* LOGO CHÍNH THỨC */}
-        <EduLibLogo href="/school-admin" subtitle="Cổng Quản Trị Trường Học" />
+        <EduLibLogo href="/school-admin" subtitle={t("Cổng Quản Trị Trường Học", "School Admin Portal")} />
 
         {/* THANH TÌM KIẾM THỜI GIAN THỰC CHO TRƯỜNG */}
         <HeaderSearchBar
@@ -84,18 +99,34 @@ function SchoolAdminLayoutContent({ children }) {
           selectedSchool={currentUser?.SchoolId ? currentUser.SchoolId.toString() : ""}
         />
 
-        {/* RIGHT CONTROLS: BADGE TRƯỜNG, CHUÔNG THÔNG BÁO, USER PROFILE & NÚT ĐĂNG XUẤT */}
+        {/* RIGHT CONTROLS: BADGE TRƯỜNG, ĐỔI SÁNG/TỐI/NGÔN NGỮ, CHUÔNG THÔNG BÁO, USER PROFILE & NÚT ĐĂNG XUẤT */}
         <div className="flex items-center gap-3 shrink-0">
           {/* BADGE TÊN TRƯỜNG TRỰC THUỘC */}
-          <div className="hidden xl:flex items-center gap-2 bg-gradient-to-r from-amber-50 to-orange-50 border border-orange-200/80 rounded-xl px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-2xs">
+          <div
+            className="hidden xl:flex items-center gap-2 border rounded-xl px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors"
+            style={{
+              backgroundColor: isDark ? "#1e1b18" : "#fff7ed",
+              borderColor: isDark ? "#78350f" : "#fed7aa",
+              color: isDark ? "#fed7aa" : "#7c2d12",
+            }}
+          >
             <span className="text-base">🎓</span>
             <span className="truncate max-w-xs">
-              {currentUser?.School?.SchoolName || "Đang kết nối trường học..."}
+              {currentUser?.School?.SchoolName || t("Đang kết nối trường học...", "Connecting school...")}
             </span>
-            <span className="text-[10px] bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded font-bold">
+            <span
+              className="text-[10px] px-1.5 py-0.5 rounded font-bold"
+              style={{
+                backgroundColor: isDark ? "#78350f" : "#fed7aa",
+                color: isDark ? "#fef3c7" : "#78350f",
+              }}
+            >
               {currentUser?.School?.SchoolCode || "CODE"}
             </span>
           </div>
+
+          {/* CHUYỂN ĐỔI GIAO DIỆN SÁNG / TỐI VÀ NGÔN NGỮ */}
+          <ThemeLanguageToggle />
 
           {/* CHUÔNG THÔNG BÁO (KÈM DROPDOWN) */}
           <NotificationDropdown basePath="/school-admin" />
@@ -103,17 +134,20 @@ function SchoolAdminLayoutContent({ children }) {
           {/* USER PROFILE AVATAR CÓ MODAL ĐỔI MẬT KHẨU / HỒ SƠ */}
           <button
             onClick={() => setShowProfileModal(true)}
-            className="flex items-center gap-2 pl-2 border-l border-gray-200 hover:opacity-80 transition cursor-pointer text-left"
-            title="Nhấn để xem thông tin cá nhân & Đổi mật khẩu"
+            className="flex items-center gap-2 pl-2 border-l hover:opacity-80 transition cursor-pointer text-left"
+            style={{ borderColor: colors.border }}
+            title={t("Nhấn để xem thông tin cá nhân & Đổi mật khẩu", "Click to view profile & change password")}
           >
             <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
               {avatarText}
             </div>
             <div className="hidden lg:block text-left text-xs">
-              <div className="font-semibold text-gray-800 leading-tight">
+              <div className="font-semibold leading-tight" style={{ color: colors.text }}>
                 {currentUser?.FullName || currentUser?.Username || "School Admin"}
               </div>
-              <div className="text-[10px] text-gray-400 font-medium">Quản trị viên trường 🎓</div>
+              <div className="text-[10px] font-medium" style={{ color: colors.muted }}>
+                {t("Quản trị viên trường 🎓", "School Administrator 🎓")}
+              </div>
             </div>
           </button>
 
@@ -121,8 +155,13 @@ function SchoolAdminLayoutContent({ children }) {
           <button
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex items-center gap-1.5 px-3 py-1.5 ml-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition duration-150 disabled:opacity-50 shadow-2xs cursor-pointer"
-            title="Đăng xuất khỏi hệ thống"
+            className="flex items-center gap-1.5 px-3 py-1.5 ml-1 text-xs font-semibold rounded-xl transition duration-150 disabled:opacity-50 shadow-2xs cursor-pointer border"
+            style={{
+              color: isDark ? "#fca5a5" : "#be123c",
+              backgroundColor: isDark ? "#450a0a" : "#fff1f2",
+              borderColor: isDark ? "#991b1b" : "#fecdd3",
+            }}
+            title={t("Đăng xuất khỏi hệ thống", "Log out of system")}
           >
             <svg
               className="w-4 h-4"
@@ -137,23 +176,27 @@ function SchoolAdminLayoutContent({ children }) {
                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
               />
             </svg>
-            <span className="hidden sm:inline">{loggingOut ? "Đang thoát..." : "Đăng xuất"}</span>
+            <span className="hidden sm:inline">{loggingOut ? t("Đang thoát...", "Logging out...") : t("Đăng xuất", "Logout")}</span>
           </button>
         </div>
       </header>
 
       {/* BODY WITH SIDEBAR */}
       <div className="flex flex-1">
-        {/* SIDEBAR TRÁI */}
-        <aside className="w-64 bg-white border-r border-gray-100 flex flex-col justify-between py-5 px-4 shrink-0">
+        {/* SIDEBAR TRÁI - ĐÃ LOẠI BỎ LOGO THỪA */}
+        <aside
+          className="w-64 border-r flex flex-col justify-between py-5 px-4 shrink-0 transition-colors"
+          style={{
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          }}
+        >
           <div className="space-y-4">
-            {/* LOGO ĐẦY ĐỦ TRÊN ĐẦU SIDEBAR */}
-            <div className="px-2 pb-3.5 border-b border-gray-100">
-              <EduLibLogo href="/school-admin" subtitle="School Admin Panel" size="sm" />
-            </div>
-
-            <div className="px-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-              Bảng điều khiển trường
+            <div
+              className="px-3 text-[11px] font-bold uppercase tracking-wider"
+              style={{ color: colors.muted }}
+            >
+              {t("Bảng điều khiển trường", "School Admin Navigation")}
             </div>
             <nav className="space-y-1.5">
               {navItems.map((item) => {
@@ -162,11 +205,16 @@ function SchoolAdminLayoutContent({ children }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                      isActive
-                        ? "bg-[#FFF4E5] text-[#FF9800] shadow-sm font-bold"
-                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                    }`}
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all"
+                    style={{
+                      backgroundColor: isActive
+                        ? isDark ? "#451a03" : "#FFF4E5"
+                        : "transparent",
+                      color: isActive
+                        ? isDark ? "#fbbf24" : "#FF9800"
+                        : colors.text,
+                      fontWeight: isActive ? 700 : 500,
+                    }}
                   >
                     <span className="text-base">{item.icon}</span>
                     <span>{item.name}</span>
@@ -176,54 +224,58 @@ function SchoolAdminLayoutContent({ children }) {
             </nav>
           </div>
 
+          <div className="school-tooltip-wrapper">
+            <div
+              className="school-badge border transition-colors"
+              style={{
+                backgroundColor: isDark ? "#172554" : "#eff6ff",
+                borderColor: isDark ? "#1e40af" : "#bfdbfe",
+                color: isDark ? "#bfdbfe" : "#1e40af",
+              }}
+            >
+              <span aria-hidden="true">🎓</span>
+              <span className="school-name">
+                {currentUser?.School?.SchoolName || "EduLib University"}
+              </span>
+              <span
+                className="school-code"
+                style={{
+                  backgroundColor: isDark ? "#1e3a8a" : "rgb(59 130 246 / 15%)",
+                  color: isDark ? "#dbeafe" : "#1e40af",
+                }}
+              >
+                {currentUser?.School?.SchoolCode || "QUẢN TRỊ TRƯỜNG"}
+              </span>
+            </div>
 
-         
-{/* THÔNG TIN TRƯỜNG */}
-
-{/* THÔNG TIN TRƯỜNG */}
-<div className="school-tooltip-wrapper">
-  <div
-    className="school-badge"
-    style={{
-      color: isDark ? "#dbeafe" : "#1e3a8a",
-      backgroundColor: isDark ? "#172554" : "#eff6ff",
-      borderColor: isDark ? "#1e40af" : "#bfdbfe",
-    }}
-  >
-    <span aria-hidden="true">🎓</span>
-
-    <span className="school-name">
-      {currentUser?.School?.SchoolName || "EduLib University"}
-    </span>
-
-    <span className="school-code">
-      {currentUser?.School?.SchoolCode || "SINH VIÊN"}
-    </span>
-  </div>
-
-  <div
-    className="school-tooltip"
-    style={{
-      color: isDark ? "#f8fafc" : "#0f172a",
-      backgroundColor: isDark ? "#0f172a" : "#ffffff",
-      borderColor: isDark ? "#475569" : "#cbd5e1",
-    }}
-  >
-    <p className="font-bold">
-      {currentUser?.School?.SchoolName || "EduLib University"}
-    </p>
-
-    <p className="mt-2 text-xs">
-      {t("Mã trường", "School code")}:{" "}
-      {currentUser?.School?.SchoolCode || "SINH VIÊN"}
-    </p>
-  </div>
-</div>
-
+            <div
+              className="school-tooltip border shadow-lg transition-colors"
+              style={{
+                backgroundColor: colors.surface,
+                color: colors.text,
+                borderColor: colors.border,
+              }}
+            >
+              <p className="font-bold">
+                {currentUser?.School?.SchoolName || "EduLib University"}
+              </p>
+              <p className="mt-2 text-xs" style={{ color: colors.muted }}>
+                {t("Mã trường", "School code")}: {currentUser?.School?.SchoolCode || "N/A"}
+              </p>
+            </div>
+          </div>
         </aside>
 
         {/* NỘI DUNG CHÍNH */}
-        <main className="flex-1 p-8 overflow-y-auto max-w-[1600px]">{children}</main>
+        <main
+          className="flex-1 p-8 overflow-y-auto max-w-[1600px] transition-colors"
+          style={{
+            backgroundColor: colors.page,
+            color: colors.text,
+          }}
+        >
+          {children}
+        </main>
       </div>
 
       {/* MODAL XEM HỒ SƠ & ĐỔI MẬT KHẨU */}

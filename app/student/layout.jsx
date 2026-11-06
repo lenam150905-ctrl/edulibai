@@ -11,6 +11,7 @@ import HeaderSearchBar from "@/components/HeaderSearchBar";
 import UserProfileModal from "@/components/UserProfileModal";
 import EduLibLogo from "@/components/EduLibLogo";
 import TokenAutoRefresher from "@/components/TokenAutoRefresher";
+import { useThemeLanguage } from "@/components/ThemeLanguageToggle";
 
 function StudentLayoutContent({ children }) {
   const [showSchoolTooltip, setShowSchoolTooltip] = useState(false);
@@ -20,29 +21,10 @@ function StudentLayoutContent({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
-  const [theme, setTheme] = useState("light");
-  const [language, setLanguage] = useState("vi");
-  const [mounted, setMounted] = useState(false);
 
-  // Đọc cài đặt và tải thông tin sinh viên
+  const { theme, isDark, toggleTheme, language, toggleLanguage, t } = useThemeLanguage();
+
   useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem("edulib-theme");
-      const savedLanguage = localStorage.getItem("edulib-language");
-
-      if (savedTheme === "light" || savedTheme === "dark") {
-        setTheme(savedTheme);
-      }
-
-      if (savedLanguage === "vi" || savedLanguage === "en") {
-        setLanguage(savedLanguage);
-      }
-    } catch (error) {
-      console.error("Không thể đọc cài đặt:", error);
-    }
-
-    setMounted(true);
-
     fetch("/api/auth/me")
       .then((res) => {
         if (!res.ok) {
@@ -59,44 +41,6 @@ function StudentLayoutContent({ children }) {
         console.error("Lỗi lấy thông tin sinh viên:", error);
       });
   }, []);
-
-  // Lưu và áp dụng giao diện
-  useEffect(() => {
-    if (!mounted) return;
-
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle("dark", theme === "dark");
-
-    try {
-      localStorage.setItem("edulib-theme", theme);
-    } catch (error) {
-      console.error("Không thể lưu giao diện:", error);
-    }
-  }, [theme, mounted]);
-
-  // Lưu và áp dụng ngôn ngữ
-  useEffect(() => {
-    if (!mounted) return;
-
-    document.documentElement.lang = language;
-
-    try {
-      localStorage.setItem("edulib-language", language);
-    } catch (error) {
-      console.error("Không thể lưu ngôn ngữ:", error);
-    }
-  }, [language, mounted]);
-
-  const t = (vi, en) => (language === "vi" ? vi : en);
-  const isDark = theme === "dark";
-
-  const toggleTheme = () => {
-    setTheme((previous) => (previous === "light" ? "dark" : "light"));
-  };
-
-  const toggleLanguage = () => {
-    setLanguage((previous) => (previous === "vi" ? "en" : "vi"));
-  };
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -309,7 +253,7 @@ function StudentLayoutContent({ children }) {
 
             {/* THÔNG BÁO */}
             <div className="flex shrink-0 items-center">
-              <NotificationDropdown />
+              <NotificationDropdown basePath="/student" />
             </div>
 
             {/* HỒ SƠ SINH VIÊN */}
