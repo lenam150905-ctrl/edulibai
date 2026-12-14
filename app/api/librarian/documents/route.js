@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { extractTextFromPDF, cleanExtractedText, chunkText } from "@/lib/rag/pdf-chunker";
+import { notifyDocumentChange } from "@/lib/notifications/notify";
 
 // Hàm hỗ trợ tự động sinh mã tài liệu (VD: DO000004)
 async function generateNextDocumentCode() {
@@ -215,6 +216,7 @@ export async function POST(request) {
         languageCode: formData.get("languageCode")?.toString() || "vi",
         pageCount: formData.get("pageCount")?.toString() || "",
         visibility: formData.get("visibility")?.toString() || "SCHOOL",
+        licenseId: formData.get("licenseId")?.toString() || "",
       };
       uploadedFile = formData.get("file");
     } else {
@@ -230,6 +232,7 @@ export async function POST(request) {
       isbn,
       languageCode = "vi",
       visibility = "SCHOOL",
+      licenseId = "",
     } = bodyData;
 
     let manualPageCount = bodyData.pageCount ? parseInt(bodyData.pageCount, 10) : null;
@@ -371,7 +374,27 @@ export async function POST(request) {
         },
       });
 
+      // 5. Gắn gói License bản quyền nếu có chọn
+      if (licenseId) {
+        await tx.documentAccess.create({
+          data: {
+            DocumentId: createdDoc.DocumentId,
+            SchoolId: schoolId,
+            LicenseId: BigInt(licenseId),
+            AccessType: "LICENSE",
+            GrantedBy: userId,
+            IsActive: true,
+          },
+        });
+      }
+
       return createdDoc;
+    });
+
+    await notifyDocumentChange({
+      action: "CREATE",
+      document: newDoc,
+      performedBy: currentUser,
     });
 
     return NextResponse.json(

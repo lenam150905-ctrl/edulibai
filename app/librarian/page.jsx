@@ -176,7 +176,7 @@ export default function LibrarianDashboardPage() {
           <div className="overflow-x-auto">
             {recentDocs.length === 0 ? (
               <div className="p-8 text-center text-gray-400 text-xs">
-                Chưa có tài liệu nào trong trường. Bấm "Kho & Tải lên học liệu" để thêm mới!
+                Chưa có tài liệu nào trong trường. Bấm &quot;Kho &amp; Tải lên học liệu&quot; để thêm mới!
               </div>
             ) : (
               <table className="w-full text-left border-collapse text-xs">

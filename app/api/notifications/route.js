@@ -3,25 +3,28 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 
 /**
- * GET: Lấy danh sách thông báo và số lượng chưa đọc của người dùng
+ * GET: Lấy danh sách thông báo và số lượng chưa đọc theo đúng tài khoản & vai trò
  */
-export async function GET(request) {
+export async function GET() {
   try {
     const auth = await requireAuth();
-    const userId = Number(auth.userId);
-    const schoolId = auth.schoolId ? Number(auth.schoolId) : null;
+    const userId = BigInt(auth.userId);
+    const schoolId = auth.schoolId ? BigInt(auth.schoolId) : null;
+    const roles = auth.roles || [];
+    const isSuperAdmin = roles.includes("SUPER_ADMIN");
+    const isSchoolAdmin = roles.includes("SCHOOL_ADMIN");
 
-    // Dùng raw query an toàn, tương thích trực tiếp với bảng dbo.Notification trong SQL Server
-    const query = `
-      SELECT NotificationId, UserId, SchoolId, Title, Message, Type, IsRead, Link, CreatedAt
-      FROM dbo.Notification
-      WHERE (UserId = ${userId} 
-             ${schoolId ? `OR (SchoolId = ${schoolId} AND UserId IS NULL)` : ""}
-             OR (UserId IS NULL AND SchoolId IS NULL))
-      ORDER BY CreatedAt DESC
-    `;
-
-    const notifications = await prisma.$queryRawUnsafe(query);
+    const notifications = await prisma.notification.findMany({
+      where: {
+        OR: [
+          { UserId: userId },
+          ...(isSuperAdmin ? [{ UserId: null, SchoolId: null }] : []),
+          ...(isSchoolAdmin && schoolId ? [{ UserId: null, SchoolId: schoolId }] : []),
+        ],
+      },
+      orderBy: { CreatedAt: "desc" },
+      take: 100,
+    });
 
     const unreadCount = notifications.filter((n) => !n.IsRead).length;
 
@@ -32,7 +35,7 @@ export async function GET(request) {
       type: n.Type,
       isRead: Boolean(n.IsRead),
       link: n.Link || null,
-      createdAt: n.CreatedAt ? new Date(n.CreatedAt).toISOString() : new Date().toISOString(),
+      createdAt: n.CreatedAt ? n.CreatedAt.toISOString() : new Date().toISOString(),
     }));
 
     return NextResponse.json({
@@ -61,16 +64,31 @@ export async function GET(request) {
 export async function PATCH(request) {
   try {
     const auth = await requireAuth();
-    const userId = Number(auth.userId);
+    const userId = BigInt(auth.userId);
+    const schoolId = auth.schoolId ? BigInt(auth.schoolId) : null;
+    const roles = auth.roles || [];
+    const isSuperAdmin = roles.includes("SUPER_ADMIN");
+    const isSchoolAdmin = roles.includes("SCHOOL_ADMIN");
+
     const body = await request.json();
     const { notificationId, markAll = false } = body;
 
+    const scopeWhere = {
+      OR: [
+        { UserId: userId },
+        ...(isSuperAdmin ? [{ UserId: null, SchoolId: null }] : []),
+        ...(isSchoolAdmin && schoolId ? [{ UserId: null, SchoolId: schoolId }] : []),
+      ],
+    };
+
     if (markAll) {
-      await prisma.$executeRawUnsafe(`
-        UPDATE dbo.Notification
-        SET IsRead = 1
-        WHERE UserId = ${userId} AND IsRead = 0
-      `);
+      await prisma.notification.updateMany({
+        where: {
+          ...scopeWhere,
+          IsRead: false,
+        },
+        data: { IsRead: true },
+      });
 
       return NextResponse.json({
         success: true,
@@ -85,11 +103,13 @@ export async function PATCH(request) {
       );
     }
 
-    await prisma.$executeRawUnsafe(`
-      UPDATE dbo.Notification
-      SET IsRead = 1
-      WHERE NotificationId = ${Number(notificationId)}
-    `);
+    await prisma.notification.updateMany({
+      where: {
+        NotificationId: BigInt(notificationId),
+        ...scopeWhere,
+      },
+      data: { IsRead: true },
+    });
 
     return NextResponse.json({
       success: true,
@@ -111,7 +131,7 @@ export async function PATCH(request) {
 }
 
 /**
- * POST: Tạo thông báo mới (phục vụ Real-time / hệ thống gửi thông báo)
+ * POST: Tạo thông báo mới
  */
 export async function POST(request) {
   try {
@@ -126,22 +146,29 @@ export async function POST(request) {
       );
     }
 
-    const safeTitle = title.replace(/'/g, "''");
-    const safeMessage = message.replace(/'/g, "''");
-    const safeLink = link ? `'${link.replace(/'/g, "''")}'` : "NULL";
-    const targetUserId = userId ? Number(userId) : "NULL";
-    const targetSchoolId = schoolId ? Number(schoolId) : "NULL";
-
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO dbo.Notification (UserId, SchoolId, Title, Message, Type, IsRead, Link, CreatedAt)
-      VALUES (${targetUserId}, ${targetSchoolId}, N'${safeTitle}', N'${safeMessage}', '${type}', 0, ${safeLink}, SYSDATETIME())
-    `);
+    await prisma.notification.create({
+      data: {
+        UserId: userId ? BigInt(userId) : BigInt(auth.userId),
+        SchoolId: schoolId ? BigInt(schoolId) : null,
+        Title: String(title).trim(),
+        Message: String(message).trim(),
+        Type: String(type || "INFO").toUpperCase(),
+        IsRead: false,
+        Link: link || null,
+      },
+    });
 
     return NextResponse.json({
       success: true,
       message: "Đã tạo thông báo thành công.",
     });
   } catch (error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json(
+        { success: false, message: "Yêu cầu đăng nhập." },
+        { status: 401 }
+      );
+    }
     console.error("Lỗi tạo thông báo:", error);
     return NextResponse.json(
       { success: false, message: "Không thể tạo thông báo." },
@@ -155,7 +182,13 @@ export async function POST(request) {
  */
 export async function DELETE(request) {
   try {
-    await requireAuth();
+    const auth = await requireAuth();
+    const userId = BigInt(auth.userId);
+    const schoolId = auth.schoolId ? BigInt(auth.schoolId) : null;
+    const roles = auth.roles || [];
+    const isSuperAdmin = roles.includes("SUPER_ADMIN");
+    const isSchoolAdmin = roles.includes("SCHOOL_ADMIN");
+
     const { searchParams } = new URL(request.url);
     const notificationId = searchParams.get("id");
 
@@ -166,16 +199,28 @@ export async function DELETE(request) {
       );
     }
 
-    await prisma.$executeRawUnsafe(`
-      DELETE FROM dbo.Notification
-      WHERE NotificationId = ${Number(notificationId)}
-    `);
+    await prisma.notification.deleteMany({
+      where: {
+        NotificationId: BigInt(notificationId),
+        OR: [
+          { UserId: userId },
+          ...(isSuperAdmin ? [{ UserId: null, SchoolId: null }] : []),
+          ...(isSchoolAdmin && schoolId ? [{ UserId: null, SchoolId: schoolId }] : []),
+        ],
+      },
+    });
 
     return NextResponse.json({
       success: true,
       message: "Đã xóa thông báo thành công.",
     });
   } catch (error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json(
+        { success: false, message: "Yêu cầu đăng nhập." },
+        { status: 401 }
+      );
+    }
     console.error("Lỗi xóa thông báo:", error);
     return NextResponse.json(
       { success: false, message: "Không thể xóa thông báo." },

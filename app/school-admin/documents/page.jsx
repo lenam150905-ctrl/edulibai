@@ -7,6 +7,7 @@ import DocumentProcessingModal from "@/components/DocumentProcessingModal";
 export default function SchoolDocumentsPage() {
   const toast = useToast();
   const [documents, setDocuments] = useState([]);
+  const [licenses, setLicenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -22,6 +23,7 @@ export default function SchoolDocumentsPage() {
     description: "",
     visibility: "SCHOOL",
     status: "ACTIVE",
+    licenseId: "",
   });
 
   // Modal Xem chi tiết
@@ -48,6 +50,12 @@ export default function SchoolDocumentsPage() {
 
   useEffect(() => {
     fetchDocuments();
+    fetch("/api/admin/licenses?activeOnly=1")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setLicenses(json.data || []);
+      })
+      .catch((err) => console.error(err));
   }, []);
 
   const handleToggleVisibility = async (documentId, currentVisibility) => {
@@ -77,6 +85,7 @@ export default function SchoolDocumentsPage() {
       description: doc.description || "",
       visibility: doc.visibility || "SCHOOL",
       status: doc.status || "ACTIVE",
+      licenseId: doc.license?.licenseId || "",
     });
   };
 
@@ -444,6 +453,24 @@ export default function SchoolDocumentsPage() {
                     <option value="INACTIVE">INACTIVE (Tạm ẩn)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Gói bản quyền / License (Quyền RAG & Tải)
+                </label>
+                <select
+                  value={editForm.licenseId}
+                  onChange={(e) => setEditForm({ ...editForm, licenseId: e.target.value })}
+                  className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
+                >
+                  <option value="">-- Mặc định (Cho phép RAG & Tải) --</option>
+                  {licenses.map((lic) => (
+                    <option key={lic.licenseId} value={lic.licenseId}>
+                      {lic.licenseName} ({lic.canUseForRAG ? "RAG: Có" : "RAG: Cấm"} | {lic.canDownload ? (lic.canShare ? "Tải: Mọi trường" : "Tải: Chỉ nội bộ") : "Tải: Cấm"})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">

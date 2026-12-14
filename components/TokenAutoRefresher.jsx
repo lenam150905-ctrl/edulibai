@@ -13,10 +13,11 @@ import { useRouter } from "next/navigation";
 export default function TokenAutoRefresher() {
   const router = useRouter();
   const isRefreshingRef = useRef(false);
-  const lastRefreshTimeRef = useRef(Date.now());
+  const lastRefreshTimeRef = useRef(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
+    lastRefreshTimeRef.current = Date.now();
     const doRefresh = async () => {
       // 1. Kiểm tra Cooldown: nếu vừa làm mới trong vòng 5 phút thì bỏ qua
       const now = Date.now();

@@ -58,6 +58,7 @@ function LibrarianLayoutContent({ children }) {
     { name: t("Kho học liệu & Tải lên", "Materials Repository & Upload"), href: "/librarian/documents", icon: "📚" },
     { name: t("Bộ sưu tập tài liệu", "Collections"), href: "/librarian/collections", icon: "🗂️" },
     { name: t("Tài liệu đánh dấu", "Bookmarked Materials"), href: "/librarian/bookmarks", icon: "⭐" },
+    { name: t("Duyệt yêu cầu mượn", "Borrow Requests"), href: "/librarian/requests", icon: "📩" },
     { name: t("Tra cứu & Đánh giá Search", "Smart Search & Feedback"), href: "/librarian/search", icon: "🔍" },
     { name: t("Thông báo hoạt động", "Notification Center"), href: "/librarian/notifications", icon: "🔔" },
   ];
@@ -75,7 +76,7 @@ function LibrarianLayoutContent({ children }) {
 
       {/* TOP NAVBAR HEADER */}
       <header
-        className="h-16 border-b flex items-center justify-between px-6 sticky top-0 z-40 gap-4 transition-colors"
+        className="min-h-16 py-2 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 gap-3 lg:gap-4 transition-colors"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,
@@ -95,7 +96,7 @@ function LibrarianLayoutContent({ children }) {
             }}
           >
             <span>🏛️</span>
-            <span>{currentUser?.School?.SchoolName || "EduLib University"}</span>
+            <span className="truncate max-w-[140px] xl:max-w-[220px]">{currentUser?.School?.SchoolName || "EduLib University"}</span>
           </div>
 
           {/* CHUYỂN ĐỔI GIAO DIỆN SÁNG / TỐI VÀ NGÔN NGỮ */}

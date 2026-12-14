@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 import ImportUsersModal from "@/components/ImportUsersModal";
 
-export default function UsersManagementPage() {
+function UsersManagementContent() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const currentSchoolParam = searchParams.get("schoolId") || "all";
@@ -725,5 +725,14 @@ export default function UsersManagementPage() {
         schoolId={selectedSchoolFilter !== "all" ? selectedSchoolFilter : null}
       />
     </div>
+  );
+}
+
+
+export default function UsersManagementPage() {
+  return (
+    <Suspense fallback={null}>
+      <UsersManagementContent />
+    </Suspense>
   );
 }

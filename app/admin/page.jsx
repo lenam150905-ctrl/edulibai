@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-export default function SuperAdminDashboard() {
+function SuperAdminDashboardContent() {
   const searchParams = useSearchParams();
   const currentSchoolId = searchParams.get("schoolId") || "all";
 
@@ -93,11 +93,11 @@ export default function SuperAdminDashboard() {
               : "Quản lý tài nguyên học liệu đa trường, tài khoản người dùng và thực nghiệm RAG AI."}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           {data?.isSchoolAdmin ? (
             <Link
               href="/admin/users"
-              className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-white text-xs font-semibold rounded-xl shadow-xs transition"
+              className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-white text-xs font-semibold rounded-xl shadow-xs transition whitespace-nowrap"
             >
               + Quản lý Người Dùng
             </Link>
@@ -105,13 +105,13 @@ export default function SuperAdminDashboard() {
             <>
               <Link
                 href="/admin/schools"
-                className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-white text-xs font-semibold rounded-xl shadow-xs transition whitespace-nowrap"
               >
                 + Thêm Trường Mới
               </Link>
               <Link
                 href="/admin/benchmark"
-                className="px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-xs font-semibold rounded-xl shadow-xs transition"
+                className="px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-xs font-semibold rounded-xl shadow-xs transition whitespace-nowrap"
               >
                 Chạy Benchmark NCKH
               </Link>
@@ -383,5 +383,13 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SuperAdminDashboard() {
+  return (
+    <Suspense fallback={null}>
+      <SuperAdminDashboardContent />
+    </Suspense>
   );
 }

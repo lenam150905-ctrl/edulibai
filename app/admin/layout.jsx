@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ToastProvider, useToast } from "@/components/Toast";
@@ -139,7 +139,7 @@ function AdminLayoutContent({ children }) {
 
       {/* TOP NAVBAR HEADER */}
       <header
-        className="h-16 border-b flex items-center justify-between px-6 sticky top-0 z-40 gap-4 transition-colors"
+        className="min-h-16 py-2 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 gap-3 lg:gap-4 transition-colors"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,
@@ -167,7 +167,7 @@ function AdminLayoutContent({ children }) {
             <select
               value={selectedSchool}
               onChange={(e) => handleSchoolChange(e.target.value)}
-              className="bg-transparent border-none outline-none cursor-pointer pr-2 text-xs font-semibold"
+              className="bg-transparent border-none outline-none cursor-pointer pr-2 text-xs font-semibold max-w-[170px] xl:max-w-[240px] truncate"
               style={{ color: colors.text, backgroundColor: colors.surface }}
               title={t("Lọc toàn bộ dữ liệu hệ thống theo trường", "Filter all system data by school")}
             >
@@ -325,7 +325,9 @@ function AdminLayoutContent({ children }) {
 export default function AdminLayout({ children }) {
   return (
     <ToastProvider>
-      <AdminLayoutContent>{children}</AdminLayoutContent>
+      <Suspense fallback={null}>
+        <AdminLayoutContent>{children}</AdminLayoutContent>
+      </Suspense>
     </ToastProvider>
   );
 }

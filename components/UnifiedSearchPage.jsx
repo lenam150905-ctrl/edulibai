@@ -1,10 +1,69 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 
-export default function UnifiedSearchPage({ basePath = "/admin" }) {
+function renderInlineMarkdown(text) {
+  const parts = String(text || "").split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-gray-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={i} className="italic text-gray-700">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={i} className="px-1 py-0.5 rounded bg-gray-100 text-[11px] font-mono text-orange-700">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+function FormattedChatMessage({ content }) {
+  const lines = String(content || "").split("\n");
+  return (
+    <div className="space-y-1.5 text-xs leading-relaxed">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+        if (line === "---") {
+          return <hr key={idx} className="my-2 border-gray-200" />;
+        }
+        if (line.startsWith("### ")) {
+          return (
+            <h4 key={idx} className="text-[13px] font-bold text-gray-900 pt-1">
+              {renderInlineMarkdown(line.slice(4))}
+            </h4>
+          );
+        }
+        if (line.startsWith("- ") || line.startsWith("* ")) {
+          return (
+            <div key={idx} className="flex gap-1.5 pl-1">
+              <span className="text-[#FF9800] font-bold">•</span>
+              <span className="flex-1">{renderInlineMarkdown(line.slice(2))}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineMarkdown(rawLine)}</p>;
+      })}
+    </div>
+  );
+}
+
+function UnifiedSearchContent({ basePath = "/admin" }) {
   const toast = useToast();
   const searchParams = useSearchParams();
 
@@ -23,6 +82,16 @@ export default function UnifiedSearchPage({ basePath = "/admin" }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiMessages, setAiMessages] = useState([]);
   const [activeTab, setActiveTab] = useState("results"); // "results" | "rag"
+  const aiChatContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (activeTab === "rag" && aiChatContainerRef.current) {
+      aiChatContainerRef.current.scrollTo({
+        top: aiChatContainerRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [aiMessages, aiLoading, activeTab]);
 
   // Modal Xem chi tiết tài liệu
   const [selectedDoc, setSelectedDoc] = useState(null);
@@ -400,7 +469,10 @@ export default function UnifiedSearchPage({ basePath = "/admin" }) {
           </div>
 
           {/* DANH SÁCH TIN NHẮN */}
-          <div className="min-h-[300px] max-h-[500px] overflow-y-auto space-y-3 p-3 bg-gray-50/50 rounded-xl border border-gray-100">
+          <div
+            ref={aiChatContainerRef}
+            className="min-h-[300px] max-h-[500px] overflow-y-auto space-y-3 p-3 bg-gray-50/50 rounded-xl border border-gray-100"
+          >
             {aiMessages.length === 0 ? (
               <div className="text-center py-16 text-gray-400">
                 <div className="text-4xl mb-2">💬</div>
@@ -424,7 +496,11 @@ export default function UnifiedSearchPage({ basePath = "/admin" }) {
                         : "bg-white text-gray-800 border border-gray-100"
                     }`}
                   >
-                    <div className="font-sans whitespace-pre-wrap">{msg.content}</div>
+                    {msg.role === "user" ? (
+                      <div className="font-sans whitespace-pre-wrap">{msg.content}</div>
+                    ) : (
+                      <FormattedChatMessage content={msg.content} />
+                    )}
 
                     {/* HIỂN THỊ NGUỒN TÀI LIỆU TRÍCH DẪN (TC11) */}
                     {msg.sources && msg.sources.length > 0 && (
@@ -536,5 +612,13 @@ export default function UnifiedSearchPage({ basePath = "/admin" }) {
         </div>
       )}
     </div>
+  );
+}
+
+export default function UnifiedSearchPage(props) {
+  return (
+    <Suspense fallback={null}>
+      <UnifiedSearchContent {...props} />
+    </Suspense>
   );
 }

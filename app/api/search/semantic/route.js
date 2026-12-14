@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
   calculateBM25,
 } from "@/lib/search/vector-utils";
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
 // Hàm ánh xạ từ khóa demo sang query vector (khi chưa kết nối API embedding thật)
 function getQueryVectorDemo(query) {
@@ -44,7 +45,7 @@ export async function GET(request) {
       });
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Lấy danh sách chunk và embedding thuộc các tài liệu hợp lệ trong trường
     const chunks = await prisma.documentChunk.findMany({
@@ -87,7 +88,7 @@ export async function GET(request) {
     }
 
     // 2. Vector Search: Tính Cosine Similarity
-    const queryVector = getQueryVectorDemo(query);
+    const queryVector = await generateQueryVectorForChunks(query, chunks);
 
     const scoredChunks = chunks
       .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)

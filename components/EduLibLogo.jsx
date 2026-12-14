@@ -14,7 +14,7 @@ export default function EduLibLogo({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-2.5 group select-none transition ${className}`}
+      className={`flex items-center gap-2.5 group select-none transition shrink-0 ${className}`}
       title="EduLib AI"
     >
       {/* 3D ISOMETRIC BOOK LOGO ICON */}
@@ -33,16 +33,16 @@ export default function EduLibLogo({
       </div>
 
       {/* BRAND TEXT & SUBTITLE */}
-      <div className="leading-tight">
+      <div className="leading-tight min-w-0">
         <span
-          className={`font-black tracking-tight text-gray-900 ${
+          className={`font-black tracking-tight whitespace-nowrap ${
             isSmall ? "text-base" : "text-lg"
           }`}
         >
           EduLib <span className="text-[#FF9800]">AI</span>
         </span>
         {showSubtitle && (
-          <p className="text-[10px] text-gray-400 font-medium tracking-wide">
+          <p className="text-[10px] text-gray-400 font-medium tracking-wide whitespace-nowrap">
             {subtitle}
           </p>
         )}

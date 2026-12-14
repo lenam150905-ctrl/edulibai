@@ -83,7 +83,7 @@ function SchoolAdminLayoutContent({ children }) {
 
       {/* TOP NAVBAR HEADER */}
       <header
-        className="h-16 border-b flex items-center justify-between px-6 sticky top-0 z-40 gap-4 transition-colors"
+        className="min-h-16 py-2 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 gap-3 lg:gap-4 transition-colors"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,

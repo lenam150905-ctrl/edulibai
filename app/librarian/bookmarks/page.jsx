@@ -165,7 +165,7 @@ export default function LibrarianBookmarksPage() {
           <div className="text-4xl">⭐</div>
           <h3 className="text-base font-bold text-gray-700">Chưa có tài liệu nào được đánh dấu</h3>
           <p className="text-xs text-gray-400 max-w-sm mx-auto">
-            Khi duyệt kho tài liệu trường hoặc tra cứu AI, hãy bấm nút "⭐ Đánh dấu" để lưu học liệu vào đây.
+            Khi duyệt kho tài liệu trường hoặc tra cứu AI, hãy bấm nút &quot;⭐ Đánh dấu&quot; để lưu học liệu vào đây.
           </p>
           <Link
             href="/librarian/documents"
@@ -176,7 +176,7 @@ export default function LibrarianBookmarksPage() {
         </div>
       ) : filteredBookmarks.length === 0 ? (
         <div className="bg-white p-12 rounded-2xl border border-gray-100 text-center text-xs text-gray-400">
-          Không tìm thấy tài liệu phù hợp với từ khóa "{search}".
+          Không tìm thấy tài liệu phù hợp với từ khóa &quot;{search}&quot;.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

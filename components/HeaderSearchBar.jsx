@@ -64,9 +64,9 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
       results.schools?.length > 0);
 
   return (
-    <div className="relative w-full max-w-md hidden md:block" ref={searchBoxRef}>
+    <div className="relative flex-1 min-w-[180px] max-w-md hidden md:block" ref={searchBoxRef}>
       <div className="flex items-center w-full bg-gray-50 border border-gray-200 rounded-full px-4 py-1.5 focus-within:ring-2 focus-within:ring-[#FF9800]/20 focus-within:border-[#FF9800] focus-within:bg-white transition shadow-2xs">
-        <span className="text-gray-400 mr-2 text-sm">
+        <span className="text-gray-400 mr-2 text-sm shrink-0">
           {loading ? "⏳" : "🔍"}
         </span>
         <input

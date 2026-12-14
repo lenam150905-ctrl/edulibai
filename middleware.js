@@ -3,9 +3,7 @@ import { jwtVerify } from "jose";
 
 // Lấy Secret Key từ biến môi trường (phải khớp với JWT_ACCESS_SECRET lúc tạo token)
 const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_ACCESS_SECRET ||
-    process.env.JWT_SECRET ||
-    "edulib-ai-access-secret-change-this"
+  process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || ""
 );
 
 // Danh sách các route công khai (không cần đăng nhập)

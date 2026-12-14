@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/search/vector-utils";
 import { filterChunksForRAG } from "@/lib/rag/rag-access";
 import { generateRAGAnswer, isSmallTalk } from "@/lib/rag/llm-client";
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
 // Hàm chuyển đổi từ khóa mô phỏng vector truy vấn (Dimension = 4)
 function getQueryVectorDemo(query) {
@@ -40,7 +41,7 @@ export async function POST(request) {
       );
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Quản lý Conversation & Kiểm tra bảo mật đa trường
     let activeConversation = null;
@@ -64,12 +65,10 @@ export async function POST(request) {
         );
       }
 
-      // LỖI 2: Kiểm tra quyền sở hữu và phạm vi trường học
+      // Kiểm tra quyền sở hữu (chỉ chủ sở hữu hoặc Super Admin mới được truy cập hội thoại)
       const isOwner = activeConversation.UserId.toString() === currentUserId;
-      const isSameSchool = user.schoolId && activeConversation.SchoolId?.toString() === user.schoolId.toString();
 
-      // Nếu không phải chủ sở hữu, không cùng trường và không phải Super Admin -> Chặn 403
-      if (!isSuperAdmin && !isOwner && !isSameSchool) {
+      if (!isSuperAdmin && !isOwner) {
         return NextResponse.json(
           { 
             success: false, 
@@ -137,6 +136,8 @@ export async function POST(request) {
           },
           Embedding: {
             select: {
+              ModelName: true,
+              Dimension: true,
               VectorData: true,
             },
           },
@@ -151,8 +152,8 @@ export async function POST(request) {
         }));
         const bm25Ranked = calculateBM25(query, bm25Docs);
 
-        // 3.2. Chấm điểm Vector (Cosine Similarity)
-        const queryVec = getQueryVectorDemo(query);
+        // 3.2. Chấm điểm Vector (Cosine Similarity với Embedding thật hoặc fallback tương thích)
+        const queryVec = await generateQueryVectorForChunks(query, chunks);
         const vectorScored = chunks
           .filter((c) => c.Embedding && c.Embedding.length > 0)
           .map((c) => ({
@@ -161,7 +162,8 @@ export async function POST(request) {
               queryVec,
               bufferToFloatArray(c.Embedding[0].VectorData)
             ),
-          }));
+          }))
+          .filter((item) => item.similarity > 0.1);
         vectorScored.sort((a, b) => b.similarity - a.similarity);
 
         // 3.3. Hợp nhất thứ hạng RRF
@@ -189,15 +191,15 @@ export async function POST(request) {
       }
     }
 
-    // 4. Lấy ngữ cảnh lịch sử trò chuyện & Sinh câu trả lời RAG thông minh (như ChatGPT/Gemini)
+    // 4. Lấy ngữ cảnh lịch sử trò chuyện gần nhất & Sinh câu trả lời RAG thông minh
     const previousMessages = await prisma.conversationMessage.findMany({
       where: {
         ConversationId: activeConversation.ConversationId,
       },
-      orderBy: { CreatedAt: "asc" },
+      orderBy: { CreatedAt: "desc" },
       take: 6,
     });
-    const history = previousMessages.map((m) => ({
+    const history = previousMessages.reverse().map((m) => ({
       role: m.Role.toLowerCase() === "user" ? "user" : "assistant",
       content: m.Content,
     }));

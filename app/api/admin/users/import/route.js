@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 
 /**
- * Hàm hỗ trợ lấy số thứ tự UserCode lớn nhất hiện có trong CSDL
+ * Lấy số thứ tự UserCode lớn nhất hiện có trong CSDL
  */
 async function getStartingUserNumber() {
   const lastUser = await prisma.user.findFirst({
@@ -20,43 +20,59 @@ async function getStartingUserNumber() {
   return match ? parseInt(match[1], 10) + 1 : 1;
 }
 
+/**
+ * Hash mật khẩu theo batch để tránh nghẽn event loop khi nhập số lượng lớn
+ */
+async function hashPasswordsInBatches(passwords, batchSize = 20) {
+  const results = new Array(passwords.length);
+  for (let i = 0; i < passwords.length; i += batchSize) {
+    const slice = passwords.slice(i, i + batchSize);
+    const hashed = await Promise.all(slice.map((pw) => bcrypt.hash(pw, 10)));
+    for (let j = 0; j < hashed.length; j++) {
+      results[i + j] = hashed[j];
+    }
+  }
+  return results;
+}
+
 // 1. GET: Tải file Excel mẫu để người dùng điền thông tin
 export async function GET() {
   try {
-    // Tạo dữ liệu mẫu
     const templateData = [
       {
         "Họ và tên (*)": "Nguyễn Văn An",
         "Tên đăng nhập (*)": "sv_an2024",
         "Mật khẩu (để trống lấy mặc định EduLib@123)": "123456",
-        "Email": "an.nv@student.edulib.edu.vn",
-        "Vai trò (*) (STUDENT / TEACHER / LIBRARIAN)": "STUDENT",
+        Email: "an.nv@student.edulib.edu.vn",
+        "Vai trò (*) (STUDENT / TEACHER / LIBRARIAN / SCHOOL_ADMIN)": "STUDENT",
+        "Mã trường (SchoolCode - tùy chọn cho Super Admin)": "SC000001",
       },
       {
         "Họ và tên (*)": "TS. Trần Thị Bình",
         "Tên đăng nhập (*)": "gv_binhtt",
         "Mật khẩu (để trống lấy mặc định EduLib@123)": "",
-        "Email": "binh.tt@teacher.edulib.edu.vn",
-        "Vai trò (*) (STUDENT / TEACHER / LIBRARIAN)": "TEACHER",
+        Email: "binh.tt@teacher.edulib.edu.vn",
+        "Vai trò (*) (STUDENT / TEACHER / LIBRARIAN / SCHOOL_ADMIN)": "TEACHER",
+        "Mã trường (SchoolCode - tùy chọn cho Super Admin)": "SC000001",
       },
       {
         "Họ và tên (*)": "Lê Văn Cường",
-        "Tên đăng nhập (*)": "thuthu_cuong",
+        "Tên đăng nhập (*)": "admin_truong",
         "Mật khẩu (để trống lấy mặc định EduLib@123)": "",
-        "Email": "cuong.lv@lib.edulib.edu.vn",
-        "Vai trò (*) (STUDENT / TEACHER / LIBRARIAN)": "LIBRARIAN",
+        Email: "cuong.lv@school.edulib.edu.vn",
+        "Vai trò (*) (STUDENT / TEACHER / LIBRARIAN / SCHOOL_ADMIN)": "SCHOOL_ADMIN",
+        "Mã trường (SchoolCode - tùy chọn cho Super Admin)": "SC000001",
       },
     ];
 
     const worksheet = XLSX.utils.json_to_sheet(templateData);
-
-    // Cấu hình độ rộng các cột cho đẹp mắt
     worksheet["!cols"] = [
-      { wch: 25 }, // Họ tên
-      { wch: 20 }, // Username
-      { wch: 40 }, // Mật khẩu
-      { wch: 32 }, // Email
-      { wch: 45 }, // Vai trò
+      { wch: 25 },
+      { wch: 22 },
+      { wch: 42 },
+      { wch: 32 },
+      { wch: 52 },
+      { wch: 46 },
     ];
 
     const workbook = XLSX.utils.book_new();
@@ -82,7 +98,7 @@ export async function GET() {
   }
 }
 
-// 2. POST: Đọc file Excel tải lên và tạo tài khoản hàng loạt
+// 2. POST: Đọc file Excel tải lên và tạo tài khoản hàng loạt (hỗ trợ multi-school & batch lớn)
 export async function POST(request) {
   try {
     const user = await requireAuth();
@@ -97,7 +113,6 @@ export async function POST(request) {
       );
     }
 
-    // Đọc FormData
     const formData = await request.formData();
     const file = formData.get("file");
     const targetSchoolIdParam = formData.get("schoolId");
@@ -109,18 +124,10 @@ export async function POST(request) {
       );
     }
 
-    const effectiveSchoolId = !isSuperAdmin
+    const fallbackSchoolId = !isSuperAdmin
       ? user.schoolId
-      : targetSchoolIdParam || user.schoolId;
+      : targetSchoolIdParam || user.schoolId || null;
 
-    if (!effectiveSchoolId) {
-      return NextResponse.json(
-        { success: false, message: "Vui lòng xác định trường học cho tài khoản." },
-        { status: 400 }
-      );
-    }
-
-    // Đọc buffer từ file
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const workbook = XLSX.read(buffer, { type: "buffer" });
@@ -136,39 +143,48 @@ export async function POST(request) {
       );
     }
 
-    // Lấy trước danh sách Roles trong CSDL để mapping
-    const dbRoles = await prisma.role.findMany();
-    const roleMap = new Map();
-    dbRoles.forEach((r) => {
-      roleMap.set(r.RoleCode.toUpperCase(), r.RoleId);
-    });
+    const [dbRoles, dbSchools, existingUsers] = await Promise.all([
+      prisma.role.findMany(),
+      isSuperAdmin
+        ? prisma.school.findMany({ select: { SchoolId: true, SchoolCode: true } })
+        : Promise.resolve([]),
+      prisma.user.findMany({
+        select: { Username: true, Email: true },
+      }),
+    ]);
 
-    // Lấy trước toàn bộ Username & Email hiện có để kiểm tra trùng
-    const existingUsers = await prisma.user.findMany({
-      select: { Username: true, Email: true },
-    });
+    const roleMap = new Map(dbRoles.map((r) => [r.RoleCode.toUpperCase(), r.RoleId]));
+    const schoolCodeMap = new Map(
+      dbSchools
+        .filter((s) => s.SchoolCode)
+        .map((s) => [s.SchoolCode.trim().toUpperCase(), s.SchoolId])
+    );
+
     const existingUsernames = new Set(existingUsers.map((u) => u.Username.toLowerCase()));
     const existingEmails = new Set(
       existingUsers.filter((u) => u.Email).map((u) => u.Email.toLowerCase())
     );
 
-    const validUsersToCreate = [];
+    const pendingUsers = [];
+    const customPasswords = [];
+    const customPasswordIndices = [];
     const skippedRecords = [];
     let startUserNumber = await getStartingUserNumber();
     const defaultHashedPassword = await bcrypt.hash("EduLib@123", 10);
 
     for (let i = 0; i < rawRows.length; i++) {
       const row = rawRows[i];
-      const rowIndex = i + 2; // Dòng 1 là Header, dòng 2 là bản ghi đầu
+      const rowIndex = i + 2;
 
-      // Chuẩn hóa tên cột linh hoạt (hỗ trợ nhiều cách đặt tên)
       const fullName = (
         row["Họ và tên (*)"] ||
         row["Họ và tên"] ||
         row["FullName"] ||
         row["Họ tên"] ||
         ""
-      ).toString().trim();
+      )
+        .toString()
+        .trim();
 
       const username = (
         row["Tên đăng nhập (*)"] ||
@@ -177,25 +193,42 @@ export async function POST(request) {
         row["Mã SV"] ||
         row["Mã GV"] ||
         ""
-      ).toString().trim();
+      )
+        .toString()
+        .trim();
 
       const rawPassword = (
         row["Mật khẩu (để trống lấy mặc định EduLib@123)"] ||
         row["Mật khẩu"] ||
         row["Password"] ||
         ""
-      ).toString().trim();
+      )
+        .toString()
+        .trim();
 
       const email = (row["Email"] || "").toString().trim().toLowerCase();
 
       let roleCode = (
+        row["Vai trò (*) (STUDENT / TEACHER / LIBRARIAN / SCHOOL_ADMIN)"] ||
         row["Vai trò (*) (STUDENT / TEACHER / LIBRARIAN)"] ||
         row["Vai trò"] ||
         row["Role"] ||
         "STUDENT"
-      ).toString().trim().toUpperCase();
+      )
+        .toString()
+        .trim()
+        .toUpperCase();
 
-      // Kiểm tra tính hợp lệ
+      const rowSchoolCode = (
+        row["Mã trường (SchoolCode - tùy chọn cho Super Admin)"] ||
+        row["Mã trường"] ||
+        row["SchoolCode"] ||
+        ""
+      )
+        .toString()
+        .trim()
+        .toUpperCase();
+
       if (!username) {
         skippedRecords.push(`Dòng ${rowIndex}: Thiếu Tên đăng nhập.`);
         continue;
@@ -211,39 +244,68 @@ export async function POST(request) {
         continue;
       }
 
-      // Xử lý vai trò
+      // Chuẩn hóa vai trò
       if (["SINHVIEN", "SINH_VIEN", "HOCSINH"].includes(roleCode)) roleCode = "STUDENT";
       if (["GIANGVIEN", "GIANG_VIEN", "GIAOVIEN"].includes(roleCode)) roleCode = "TEACHER";
       if (["THUTHU", "THU_THU"].includes(roleCode)) roleCode = "LIBRARIAN";
+      if (["ADMIN_TRUONG", "SCHOOLADMIN"].includes(roleCode)) roleCode = "SCHOOL_ADMIN";
+
+      // Bảo mật: School Admin không được phép tạo SUPER_ADMIN hoặc SCHOOL_ADMIN qua Excel
+      if (!isSuperAdmin && (roleCode === "SUPER_ADMIN" || roleCode === "SCHOOL_ADMIN")) {
+        skippedRecords.push(
+          `Dòng ${rowIndex}: Bạn không có quyền tạo tài khoản vai trò "${roleCode}".`
+        );
+        continue;
+      }
 
       if (!roleMap.has(roleCode)) {
-        roleCode = "STUDENT"; // Mặc định nếu nhập sai vai trò
+        roleCode = "STUDENT";
+      }
+
+      // Xác định SchoolId cho dòng hiện tại
+      let resolvedSchoolId = null;
+      if (isSuperAdmin && rowSchoolCode) {
+        resolvedSchoolId = schoolCodeMap.get(rowSchoolCode) || null;
+        if (!resolvedSchoolId) {
+          skippedRecords.push(
+            `Dòng ${rowIndex}: Không tìm thấy trường có mã "${rowSchoolCode}".`
+          );
+          continue;
+        }
+      } else if (fallbackSchoolId) {
+        resolvedSchoolId = BigInt(fallbackSchoolId);
+      } else if (roleCode !== "SUPER_ADMIN") {
+        skippedRecords.push(
+          `Dòng ${rowIndex}: Thiếu Mã trường (SchoolCode) cho tài khoản "${username}".`
+        );
+        continue;
       }
 
       const roleId = roleMap.get(roleCode);
       const userCode = `US${String(startUserNumber++).padStart(6, "0")}`;
 
-      const passwordHash = rawPassword
-        ? await bcrypt.hash(rawPassword, 10)
-        : defaultHashedPassword;
-
       existingUsernames.add(username.toLowerCase());
       if (email) existingEmails.add(email);
 
-      validUsersToCreate.push({
+      const entryIndex = pendingUsers.length;
+      if (rawPassword) {
+        customPasswords.push(rawPassword);
+        customPasswordIndices.push(entryIndex);
+      }
+
+      pendingUsers.push({
         UserCode: userCode,
         Username: username,
         FullName: fullName || username,
-        PasswordHash: passwordHash,
+        PasswordHash: defaultHashedPassword,
         Email: email || null,
-        SchoolId: BigInt(effectiveSchoolId),
+        SchoolId: resolvedSchoolId,
         IsActive: true,
         RoleId: roleId,
-        RoleCode: roleCode,
       });
     }
 
-    if (validUsersToCreate.length === 0) {
+    if (pendingUsers.length === 0) {
       return NextResponse.json(
         {
           success: false,
@@ -254,43 +316,60 @@ export async function POST(request) {
       );
     }
 
-    // Thực hiện lưu hàng loạt vào CSDL trong 1 Transaction
+    // Hash các mật khẩu tùy chỉnh theo batch song song
+    if (customPasswords.length > 0) {
+      const hashedCustom = await hashPasswordsInBatches(customPasswords, 20);
+      for (let idx = 0; idx < customPasswordIndices.length; idx++) {
+        pendingUsers[customPasswordIndices[idx]].PasswordHash = hashedCustom[idx];
+      }
+    }
+
+    // Lưu hàng loạt theo lô 200 bản ghi bằng createManyAndReturn + createMany
+    const BATCH_SIZE = 200;
+    const touchedSchools = new Set();
+
     await prisma.$transaction(async (tx) => {
-      for (const item of validUsersToCreate) {
-        const created = await tx.user.create({
-          data: {
-            UserCode: item.UserCode,
-            Username: item.Username,
-            FullName: item.FullName,
-            PasswordHash: item.PasswordHash,
-            Email: item.Email,
-            SchoolId: item.SchoolId,
-            IsActive: item.IsActive,
+      for (let i = 0; i < pendingUsers.length; i += BATCH_SIZE) {
+        const batch = pendingUsers.slice(i, i + BATCH_SIZE);
+        const roleByUsername = new Map(
+          batch.map((item) => [item.Username.toLowerCase(), item.RoleId])
+        );
+
+        const createdUsers = await tx.user.createManyAndReturn({
+          data: batch.map(({ RoleId: _roleId, ...userFields }) => {
+            if (userFields.SchoolId) {
+              touchedSchools.add(userFields.SchoolId.toString());
+            }
+            return userFields;
+          }),
+          select: {
+            UserId: true,
+            Username: true,
           },
         });
 
-        await tx.userRole.create({
-          data: {
+        await tx.userRole.createMany({
+          data: createdUsers.map((created) => ({
             UserId: created.UserId,
-            RoleId: item.RoleId,
-          },
+            RoleId: roleByUsername.get(created.Username.toLowerCase()),
+          })),
         });
       }
     });
 
     await notifyUserChange({
-      action: 'IMPORT',
-      targetUser: { SchoolId: effectiveSchoolId },
+      action: "IMPORT",
+      targetUser: { SchoolId: fallbackSchoolId || Array.from(touchedSchools)[0] || null },
       performedBy: user,
-      details: `${validUsersToCreate.length} tài khoản mới`,
+      details: `${pendingUsers.length} tài khoản mới`,
     });
 
     return NextResponse.json({
       success: true,
-      message: `Đã nhập thành công ${validUsersToCreate.length} tài khoản vào hệ thống! nhỏ`,
+      message: `Đã nhập thành công ${pendingUsers.length} tài khoản vào hệ thống!`,
       data: {
         totalRows: rawRows.length,
-        importedCount: validUsersToCreate.length,
+        importedCount: pendingUsers.length,
         skippedCount: skippedRecords.length,
         errors: skippedRecords,
       },

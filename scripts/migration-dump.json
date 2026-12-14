@@ -1,0 +1,1651 @@
+{
+  "roles": [
+    {
+      "RoleId": "1",
+      "RoleCode": "SUPER_ADMIN",
+      "RoleName": "Quản trị hệ thống",
+      "Description": "Quản trị toàn bộ nền tảng EduLib AI"
+    },
+    {
+      "RoleId": "2",
+      "RoleCode": "SCHOOL_ADMIN",
+      "RoleName": "Quản trị trường",
+      "Description": "Quản trị người dùng và tài liệu trong trường"
+    },
+    {
+      "RoleId": "3",
+      "RoleCode": "TEACHER",
+      "RoleName": "Giảng viên",
+      "Description": "Sử dụng và quản lý học liệu theo quyền được cấp"
+    },
+    {
+      "RoleId": "4",
+      "RoleCode": "LIBRARIAN",
+      "RoleName": "Thủ thư",
+      "Description": "Quản lý học liệu thư viện"
+    },
+    {
+      "RoleId": "5",
+      "RoleCode": "STUDENT",
+      "RoleName": "Sinh viên",
+      "Description": "Tra cứu và sử dụng học liệu theo quyền"
+    }
+  ],
+  "permissions": [
+    {
+      "PermissionId": "1",
+      "PermissionCode": "SCHOOL_VIEW",
+      "PermissionName": "Xem trường",
+      "Description": "Xem thông tin trường"
+    },
+    {
+      "PermissionId": "2",
+      "PermissionCode": "SCHOOL_CREATE",
+      "PermissionName": "Tạo trường",
+      "Description": "Tạo trường mới"
+    },
+    {
+      "PermissionId": "3",
+      "PermissionCode": "SCHOOL_UPDATE",
+      "PermissionName": "Cập nhật trường",
+      "Description": "Cập nhật thông tin trường"
+    },
+    {
+      "PermissionId": "4",
+      "PermissionCode": "USER_VIEW",
+      "PermissionName": "Xem người dùng",
+      "Description": "Xem người dùng"
+    },
+    {
+      "PermissionId": "5",
+      "PermissionCode": "USER_CREATE",
+      "PermissionName": "Tạo người dùng",
+      "Description": "Tạo người dùng"
+    },
+    {
+      "PermissionId": "6",
+      "PermissionCode": "USER_UPDATE",
+      "PermissionName": "Cập nhật người dùng",
+      "Description": "Cập nhật người dùng"
+    },
+    {
+      "PermissionId": "7",
+      "PermissionCode": "USER_LOCK",
+      "PermissionName": "Khóa người dùng",
+      "Description": "Khóa/kích hoạt người dùng"
+    },
+    {
+      "PermissionId": "8",
+      "PermissionCode": "DOCUMENT_VIEW",
+      "PermissionName": "Xem tài liệu",
+      "Description": "Xem tài liệu"
+    },
+    {
+      "PermissionId": "9",
+      "PermissionCode": "DOCUMENT_CREATE",
+      "PermissionName": "Tạo tài liệu",
+      "Description": "Tạo tài liệu"
+    },
+    {
+      "PermissionId": "10",
+      "PermissionCode": "DOCUMENT_UPDATE",
+      "PermissionName": "Cập nhật tài liệu",
+      "Description": "Cập nhật tài liệu"
+    },
+    {
+      "PermissionId": "11",
+      "PermissionCode": "DOCUMENT_DELETE",
+      "PermissionName": "Xóa tài liệu",
+      "Description": "Xóa tài liệu"
+    },
+    {
+      "PermissionId": "12",
+      "PermissionCode": "DOCUMENT_DOWNLOAD",
+      "PermissionName": "Tải tài liệu",
+      "Description": "Tải tài liệu"
+    },
+    {
+      "PermissionId": "13",
+      "PermissionCode": "LICENSE_MANAGE",
+      "PermissionName": "Quản lý license",
+      "Description": "Quản lý quyền sử dụng tài liệu"
+    },
+    {
+      "PermissionId": "14",
+      "PermissionCode": "ACCESS_REQUEST",
+      "PermissionName": "Yêu cầu cấp quyền",
+      "Description": "Gửi/xử lý yêu cầu truy cập"
+    },
+    {
+      "PermissionId": "15",
+      "PermissionCode": "SEARCH",
+      "PermissionName": "Tìm kiếm",
+      "Description": "Tìm kiếm học liệu"
+    },
+    {
+      "PermissionId": "16",
+      "PermissionCode": "RAG_CHAT",
+      "PermissionName": "RAG Chat",
+      "Description": "Trò chuyện với AI dựa trên học liệu"
+    },
+    {
+      "PermissionId": "17",
+      "PermissionCode": "COLLECTION_MANAGE",
+      "PermissionName": "Quản lý bộ sưu tập",
+      "Description": "Tạo và quản lý bộ sưu tập"
+    },
+    {
+      "PermissionId": "18",
+      "PermissionCode": "STATISTICS_VIEW",
+      "PermissionName": "Xem thống kê",
+      "Description": "Xem thống kê hệ thống"
+    },
+    {
+      "PermissionId": "19",
+      "PermissionCode": "PROCESS_DOCUMENT",
+      "PermissionName": "Xử lý tài liệu",
+      "Description": "Chạy pipeline xử lý tài liệu"
+    }
+  ],
+  "rolePermissions": [],
+  "licenses": [
+    {
+      "LicenseId": "1",
+      "LicenseCode": "PUBLIC",
+      "LicenseName": "Công khai",
+      "LicenseType": "PUBLIC",
+      "Description": "Tài liệu có thể được xem công khai",
+      "CanView": true,
+      "CanDownload": true,
+      "CanShare": true,
+      "CanUseForRAG": true,
+      "IsActive": true
+    },
+    {
+      "LicenseId": "2",
+      "LicenseCode": "SCHOOL_ONLY",
+      "LicenseName": "Nội bộ trường",
+      "LicenseType": "SCHOOL_ONLY",
+      "Description": "Chỉ thành viên trường được cấp quyền",
+      "CanView": true,
+      "CanDownload": false,
+      "CanShare": false,
+      "CanUseForRAG": true,
+      "IsActive": true
+    },
+    {
+      "LicenseId": "3",
+      "LicenseCode": "LICENSED",
+      "LicenseName": "Được cấp phép",
+      "LicenseType": "LICENSED",
+      "Description": "Tài liệu sử dụng theo quyền được cấp",
+      "CanView": true,
+      "CanDownload": false,
+      "CanShare": false,
+      "CanUseForRAG": true,
+      "IsActive": true
+    }
+  ],
+  "documentTypes": [
+    {
+      "DocumentTypeId": "1",
+      "TypeCode": "BOOK",
+      "TypeName": "Sách",
+      "Description": "Sách điện tử",
+      "IsActive": true
+    },
+    {
+      "DocumentTypeId": "2",
+      "TypeCode": "TEXTBOOK",
+      "TypeName": "Giáo trình",
+      "Description": "Giáo trình học tập",
+      "IsActive": true
+    },
+    {
+      "DocumentTypeId": "3",
+      "TypeCode": "LECTURE_NOTE",
+      "TypeName": "Tài liệu bài giảng",
+      "Description": "Tài liệu do giảng viên cung cấp",
+      "IsActive": true
+    },
+    {
+      "DocumentTypeId": "4",
+      "TypeCode": "THESIS",
+      "TypeName": "Luận văn",
+      "Description": "Luận văn/đồ án",
+      "IsActive": true
+    },
+    {
+      "DocumentTypeId": "5",
+      "TypeCode": "RESEARCH_PAPER",
+      "TypeName": "Bài nghiên cứu",
+      "Description": "Bài báo hoặc công trình nghiên cứu",
+      "IsActive": true
+    },
+    {
+      "DocumentTypeId": "6",
+      "TypeCode": "REFERENCE",
+      "TypeName": "Tài liệu tham khảo",
+      "Description": "Tài liệu tham khảo khác",
+      "IsActive": true
+    }
+  ],
+  "authors": [],
+  "schools": [
+    {
+      "SchoolId": "1",
+      "SchoolCode": "SC000001",
+      "SchoolName": "Trường Đại học Demo",
+      "Address": "Hải Phòng",
+      "Email": "demo@edulib.local",
+      "Phone": "0123456789",
+      "IsActive": true,
+      "CreatedAt": "2026-09-20T14:28:34.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "SchoolId": "2",
+      "SchoolCode": "SC000002",
+      "SchoolName": "Đại học Công nghệ kỹ thuật Hưng Yên",
+      "Address": "Số 1 Hải Dương",
+      "Email": "contact@gmail.com",
+      "Phone": "0987654321",
+      "IsActive": true,
+      "CreatedAt": "2026-10-17T15:01:25.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "SchoolId": "3",
+      "SchoolCode": "SC000003",
+      "SchoolName": "Đại học HUST",
+      "Address": "Số 2 Hải Dương",
+      "Email": "contact@gmail.com",
+      "Phone": "024356789",
+      "IsActive": true,
+      "CreatedAt": "2026-10-17T21:03:59.000Z",
+      "UpdatedAt": null
+    }
+  ],
+  "users": [
+    {
+      "UserId": "1",
+      "UserCode": "US000001",
+      "SchoolId": null,
+      "Username": "superadmin",
+      "Email": "admin@edulib.local",
+      "PasswordHash": "$2b$10$fv2eKMb5l5Hd1zcO0241zer01LcKI4M8bGHBxLGh1cGLSjsNjvYkK",
+      "FullName": "Quản trị hệ thống",
+      "AvatarUrl": null,
+      "IsActive": true,
+      "CreatedAt": "2026-09-20T14:28:34.000Z",
+      "UpdatedAt": null,
+      "LastLoginAt": null
+    },
+    {
+      "UserId": "2",
+      "UserCode": "US000002",
+      "SchoolId": "2",
+      "Username": "admin01",
+      "Email": "nguyenvana@gmail.com",
+      "PasswordHash": "$2b$10$/3bLliYZ8I64dVaDbzOOU.M6SCqleGM0jQoeKbW.ag09Npxxvfd4.",
+      "FullName": "TS.Nguyễn Văn A",
+      "AvatarUrl": null,
+      "IsActive": true,
+      "CreatedAt": "2026-10-17T15:16:30.000Z",
+      "UpdatedAt": null,
+      "LastLoginAt": null
+    }
+  ],
+  "userRoles": [
+    {
+      "UserId": "1",
+      "RoleId": "1"
+    },
+    {
+      "UserId": "2",
+      "RoleId": "2"
+    }
+  ],
+  "categories": [],
+  "tags": [],
+  "documents": [
+    {
+      "DocumentId": "2",
+      "DocumentCode": "DO000001",
+      "SchoolId": "1",
+      "DocumentTypeId": "2",
+      "Title": "Giáo trình Cấu trúc dữ liệu và Giải thuật",
+      "Description": "Tài liệu giảng dạy về các cấu trúc dữ liệu cơ bản như danh sách liên kết, cây nhị phân, đồ thị và các thuật toán sắp xếp, tìm kiếm nâng cao.",
+      "ISBN": null,
+      "Publisher": "NXB Đại học Quốc gia",
+      "PublicationYear": 2023,
+      "LanguageCode": "vi",
+      "PageCount": 350,
+      "CoverImageUrl": null,
+      "OwnerUserId": "1",
+      "Status": "ACTIVE",
+      "Visibility": "SCHOOL",
+      "CreatedAt": "2026-10-15T14:33:26.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "DocumentId": "3",
+      "DocumentCode": "DO000002",
+      "SchoolId": "1",
+      "DocumentTypeId": "5",
+      "Title": "Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số",
+      "Description": "Bài báo phân tích phương pháp kết hợp mô hình ngôn ngữ lớn LLM và tìm kiếm ngữ nghĩa vector để xây dựng hệ thống hỏi đáp thông minh.",
+      "ISBN": null,
+      "Publisher": "Tạp chí Khoa học & Công nghệ",
+      "PublicationYear": 2024,
+      "LanguageCode": "vi",
+      "PageCount": 15,
+      "CoverImageUrl": null,
+      "OwnerUserId": "1",
+      "Status": "ACTIVE",
+      "Visibility": "SCHOOL",
+      "CreatedAt": "2026-10-15T14:33:26.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "DocumentId": "4",
+      "DocumentCode": "DO000003",
+      "SchoolId": "1",
+      "DocumentTypeId": "1",
+      "Title": "Trí tuệ nhân tạo và Học máy căn bản",
+      "Description": "Tổng quan các thuật toán Machine Learning, xử lý ngôn ngữ tự nhiên NLP và ứng dụng thực tiễn trong hệ thống tìm kiếm thông tin.",
+      "ISBN": null,
+      "Publisher": "NXB Thông tin và Truyền thông",
+      "PublicationYear": 2022,
+      "LanguageCode": "vi",
+      "PageCount": 280,
+      "CoverImageUrl": null,
+      "OwnerUserId": "1",
+      "Status": "ACTIVE",
+      "Visibility": "PUBLIC",
+      "CreatedAt": "2026-10-15T14:33:26.000Z",
+      "UpdatedAt": null
+    }
+  ],
+  "documentAuthors": [],
+  "documentTags": [],
+  "documentFiles": [],
+  "documentVersions": [],
+  "documentChunks": [
+    {
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "DocumentVersionId": null,
+      "ChunkIndex": 1,
+      "Content": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.",
+      "PageNumber": 12,
+      "StartPosition": null,
+      "EndPosition": null,
+      "TokenCount": 39,
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "DocumentVersionId": null,
+      "ChunkIndex": 2,
+      "Content": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.",
+      "PageNumber": 45,
+      "StartPosition": null,
+      "EndPosition": null,
+      "TokenCount": 33,
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "DocumentVersionId": null,
+      "ChunkIndex": 1,
+      "Content": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.",
+      "PageNumber": 3,
+      "StartPosition": null,
+      "EndPosition": null,
+      "TokenCount": 32,
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "DocumentVersionId": null,
+      "ChunkIndex": 2,
+      "Content": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.",
+      "PageNumber": 7,
+      "StartPosition": null,
+      "EndPosition": null,
+      "TokenCount": 30,
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "ChunkId": "5",
+      "DocumentId": "4",
+      "DocumentVersionId": null,
+      "ChunkIndex": 1,
+      "Content": "Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent.",
+      "PageNumber": 25,
+      "StartPosition": null,
+      "EndPosition": null,
+      "TokenCount": 23,
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    }
+  ],
+  "embeddings": [
+    {
+      "EmbeddingId": "1",
+      "ChunkId": "1",
+      "ModelName": "text-embedding-3-small-demo",
+      "Dimension": 4,
+      "VectorData": {
+        "0": 51,
+        "1": 51,
+        "2": 115,
+        "3": 63,
+        "4": 205,
+        "5": 204,
+        "6": 204,
+        "7": 61,
+        "8": 205,
+        "9": 204,
+        "10": 76,
+        "11": 61,
+        "12": 205,
+        "13": 204,
+        "14": 76,
+        "15": 62
+      },
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "EmbeddingId": "2",
+      "ChunkId": "2",
+      "ModelName": "text-embedding-3-small-demo",
+      "Dimension": 4,
+      "VectorData": {
+        "0": 51,
+        "1": 51,
+        "2": 115,
+        "3": 63,
+        "4": 205,
+        "5": 204,
+        "6": 204,
+        "7": 61,
+        "8": 205,
+        "9": 204,
+        "10": 76,
+        "11": 61,
+        "12": 205,
+        "13": 204,
+        "14": 76,
+        "15": 62
+      },
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "EmbeddingId": "3",
+      "ChunkId": "3",
+      "ModelName": "text-embedding-3-small-demo",
+      "Dimension": 4,
+      "VectorData": {
+        "0": 154,
+        "1": 153,
+        "2": 25,
+        "3": 62,
+        "4": 31,
+        "5": 133,
+        "6": 107,
+        "7": 63,
+        "8": 154,
+        "9": 153,
+        "10": 89,
+        "11": 63,
+        "12": 205,
+        "13": 204,
+        "14": 204,
+        "15": 61
+      },
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "EmbeddingId": "4",
+      "ChunkId": "4",
+      "ModelName": "text-embedding-3-small-demo",
+      "Dimension": 4,
+      "VectorData": {
+        "0": 154,
+        "1": 153,
+        "2": 25,
+        "3": 62,
+        "4": 31,
+        "5": 133,
+        "6": 107,
+        "7": 63,
+        "8": 154,
+        "9": 153,
+        "10": 89,
+        "11": 63,
+        "12": 205,
+        "13": 204,
+        "14": 204,
+        "15": 61
+      },
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    },
+    {
+      "EmbeddingId": "5",
+      "ChunkId": "5",
+      "ModelName": "text-embedding-3-small-demo",
+      "Dimension": 4,
+      "VectorData": {
+        "0": 0,
+        "1": 0,
+        "2": 128,
+        "3": 62,
+        "4": 174,
+        "5": 71,
+        "6": 97,
+        "7": 63,
+        "8": 154,
+        "9": 153,
+        "10": 25,
+        "11": 62,
+        "12": 154,
+        "13": 153,
+        "14": 153,
+        "15": 62
+      },
+      "CreatedAt": "2026-10-15T14:54:59.000Z"
+    }
+  ],
+  "documentProcessings": [],
+  "documentAccesses": [],
+  "accessRequests": [],
+  "collections": [],
+  "collectionDocuments": [],
+  "conversations": [
+    {
+      "ConversationId": "1",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Retrieval-Augmented Generation RAG và tìm kiếm ...",
+      "CreatedAt": "2026-10-15T15:54:50.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "2",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Trình bày về Retrieval-Augmented Generation RAG...",
+      "CreatedAt": "2026-10-15T16:18:32.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "3",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Trình bày về Retrieval-Augmented Generation RAG...",
+      "CreatedAt": "2026-10-15T16:39:14.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "4",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Nó khác gì với cây cân bằng AVL?",
+      "CreatedAt": "2026-10-15T16:42:03.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "5",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Nó khác gì với cây cân bằng AVL?",
+      "CreatedAt": "2026-10-15T16:42:14.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "6",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "TÔI MUỐN TÌM SÁCH LẬP TRÌNH",
+      "CreatedAt": "2026-10-16T13:37:17.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "7",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Hãy phân tích bản chất của cấu trúc dữ liệu cây...",
+      "CreatedAt": "2026-10-16T18:46:34.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "8",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Lập trình nên bắt đầu từ đâu",
+      "CreatedAt": "2026-10-16T18:49:11.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "9",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "chào bạn",
+      "CreatedAt": "2026-10-17T20:49:11.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "10",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "hãy cho tôi hiểu về cây",
+      "CreatedAt": "2026-10-17T20:49:44.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "11",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "Đồ thị cây",
+      "CreatedAt": "2026-10-17T20:49:59.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "12",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "hello",
+      "CreatedAt": "2026-10-17T20:50:53.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "13",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "hãy cho tôi hiểu về cây",
+      "CreatedAt": "2026-10-17T20:51:18.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "14",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "rag là gì",
+      "CreatedAt": "2026-10-17T20:51:45.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "15",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "hay cho toi bt ve quicksort",
+      "CreatedAt": "2026-10-17T21:01:20.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "16",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Cây",
+      "CreatedAt": "2026-10-17T21:01:41.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "17",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "helo",
+      "CreatedAt": "2026-10-17T21:15:19.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "18",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Lập trình nên bắt đầu từ đâu",
+      "CreatedAt": "2026-10-18T16:43:19.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "19",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "hello bạn",
+      "CreatedAt": "2026-10-18T16:49:31.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "20",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "xin chào bạn",
+      "CreatedAt": "2026-10-18T16:49:59.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "21",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "hi",
+      "CreatedAt": "2026-10-18T16:51:34.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "22",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "Lập trình nên bắt đầu từ đâu",
+      "CreatedAt": "2026-10-18T17:04:43.000Z",
+      "UpdatedAt": null
+    },
+    {
+      "ConversationId": "23",
+      "UserId": "1",
+      "SchoolId": "1",
+      "Title": "chào bạn",
+      "CreatedAt": "2026-10-18T17:05:07.000Z",
+      "UpdatedAt": null
+    }
+  ],
+  "conversationMessages": [
+    {
+      "MessageId": "1",
+      "ConversationId": "1",
+      "Role": "USER",
+      "Content": "Retrieval-Augmented Generation RAG và tìm kiếm hybrid",
+      "CreatedAt": "2026-10-15T15:54:50.000Z"
+    },
+    {
+      "MessageId": "2",
+      "ConversationId": "1",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-15T15:54:50.000Z"
+    },
+    {
+      "MessageId": "3",
+      "ConversationId": "2",
+      "Role": "USER",
+      "Content": "Trình bày về Retrieval-Augmented Generation RAG và hybrid search",
+      "CreatedAt": "2026-10-15T16:18:32.000Z"
+    },
+    {
+      "MessageId": "4",
+      "ConversationId": "2",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-15T16:18:32.000Z"
+    },
+    {
+      "MessageId": "5",
+      "ConversationId": "3",
+      "Role": "USER",
+      "Content": "Trình bày về Retrieval-Augmented Generation RAG và hybrid search",
+      "CreatedAt": "2026-10-15T16:39:14.000Z"
+    },
+    {
+      "MessageId": "6",
+      "ConversationId": "3",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-15T16:39:14.000Z"
+    },
+    {
+      "MessageId": "7",
+      "ConversationId": "4",
+      "Role": "USER",
+      "Content": "Nó khác gì với cây cân bằng AVL?",
+      "CreatedAt": "2026-10-15T16:42:03.000Z"
+    },
+    {
+      "MessageId": "8",
+      "ConversationId": "4",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-15T16:42:03.000Z"
+    },
+    {
+      "MessageId": "9",
+      "ConversationId": "5",
+      "Role": "USER",
+      "Content": "Nó khác gì với cây cân bằng AVL?",
+      "CreatedAt": "2026-10-15T16:42:14.000Z"
+    },
+    {
+      "MessageId": "10",
+      "ConversationId": "5",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-15T16:42:14.000Z"
+    },
+    {
+      "MessageId": "11",
+      "ConversationId": "6",
+      "Role": "USER",
+      "Content": "TÔI MUỐN TÌM SÁCH LẬP TRÌNH",
+      "CreatedAt": "2026-10-16T13:37:17.000Z"
+    },
+    {
+      "MessageId": "12",
+      "ConversationId": "6",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-16T13:37:17.000Z"
+    },
+    {
+      "MessageId": "13",
+      "ConversationId": "6",
+      "Role": "USER",
+      "Content": "BẠN CÓ THỂ LÀM NHỮNG GI",
+      "CreatedAt": "2026-10-16T14:01:06.000Z"
+    },
+    {
+      "MessageId": "14",
+      "ConversationId": "6",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-16T14:01:06.000Z"
+    },
+    {
+      "MessageId": "15",
+      "ConversationId": "6",
+      "Role": "USER",
+      "Content": "TRÍCH XUẤT CƠ SỞ DỮ LIỆU",
+      "CreatedAt": "2026-10-16T14:06:49.000Z"
+    },
+    {
+      "MessageId": "16",
+      "ConversationId": "6",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Trí tuệ nhân tạo và Học máy căn bản\" (Trang 25)\n\"Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-16T14:06:49.000Z"
+    },
+    {
+      "MessageId": "17",
+      "ConversationId": "7",
+      "Role": "USER",
+      "Content": "Hãy phân tích bản chất của cấu trúc dữ liệu cây nhị phân tìm kiếm BST và ưu điểm của nó so với mảng thông thường?",
+      "CreatedAt": "2026-10-16T18:46:34.000Z"
+    },
+    {
+      "MessageId": "18",
+      "ConversationId": "7",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-16T18:46:34.000Z"
+    },
+    {
+      "MessageId": "19",
+      "ConversationId": "8",
+      "Role": "USER",
+      "Content": "Lập trình nên bắt đầu từ đâu",
+      "CreatedAt": "2026-10-16T18:49:11.000Z"
+    },
+    {
+      "MessageId": "20",
+      "ConversationId": "8",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-16T18:49:11.000Z"
+    },
+    {
+      "MessageId": "21",
+      "ConversationId": "9",
+      "Role": "USER",
+      "Content": "chào bạn",
+      "CreatedAt": "2026-10-17T20:49:11.000Z"
+    },
+    {
+      "MessageId": "22",
+      "ConversationId": "9",
+      "Role": "ASSISTANT",
+      "Content": "Thư viện số chưa có tài liệu phù hợp hoặc được cấp phép để trả lời nội dung này.",
+      "CreatedAt": "2026-10-17T20:49:11.000Z"
+    },
+    {
+      "MessageId": "23",
+      "ConversationId": "10",
+      "Role": "USER",
+      "Content": "hãy cho tôi hiểu về cây",
+      "CreatedAt": "2026-10-17T20:49:44.000Z"
+    },
+    {
+      "MessageId": "24",
+      "ConversationId": "10",
+      "Role": "ASSISTANT",
+      "Content": "Thư viện số chưa có tài liệu phù hợp hoặc được cấp phép để trả lời nội dung này.",
+      "CreatedAt": "2026-10-17T20:49:44.000Z"
+    },
+    {
+      "MessageId": "25",
+      "ConversationId": "11",
+      "Role": "USER",
+      "Content": "Đồ thị cây",
+      "CreatedAt": "2026-10-17T20:49:59.000Z"
+    },
+    {
+      "MessageId": "26",
+      "ConversationId": "11",
+      "Role": "ASSISTANT",
+      "Content": "Thư viện số chưa có tài liệu phù hợp hoặc được cấp phép để trả lời nội dung này.",
+      "CreatedAt": "2026-10-17T20:49:59.000Z"
+    },
+    {
+      "MessageId": "27",
+      "ConversationId": "12",
+      "Role": "USER",
+      "Content": "hello",
+      "CreatedAt": "2026-10-17T20:50:53.000Z"
+    },
+    {
+      "MessageId": "28",
+      "ConversationId": "12",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 3] Tài liệu: \"Trí tuệ nhân tạo và Học máy căn bản\" (Trang 25)\n\"Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-17T20:50:53.000Z"
+    },
+    {
+      "MessageId": "29",
+      "ConversationId": "13",
+      "Role": "USER",
+      "Content": "hãy cho tôi hiểu về cây",
+      "CreatedAt": "2026-10-17T20:51:18.000Z"
+    },
+    {
+      "MessageId": "30",
+      "ConversationId": "13",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\n[Nguồn 3] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-17T20:51:18.000Z"
+    },
+    {
+      "MessageId": "31",
+      "ConversationId": "14",
+      "Role": "USER",
+      "Content": "rag là gì",
+      "CreatedAt": "2026-10-17T20:51:45.000Z"
+    },
+    {
+      "MessageId": "32",
+      "ConversationId": "14",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\n[Nguồn 3] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-17T20:51:45.000Z"
+    },
+    {
+      "MessageId": "33",
+      "ConversationId": "15",
+      "Role": "USER",
+      "Content": "hay cho toi bt ve quicksort",
+      "CreatedAt": "2026-10-17T21:01:20.000Z"
+    },
+    {
+      "MessageId": "34",
+      "ConversationId": "15",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\n[Nguồn 2] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\n[Nguồn 3] Tài liệu: \"Trí tuệ nhân tạo và Học máy căn bản\" (Trang 25)\n\"Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-17T21:01:20.000Z"
+    },
+    {
+      "MessageId": "35",
+      "ConversationId": "16",
+      "Role": "USER",
+      "Content": "Cây",
+      "CreatedAt": "2026-10-17T21:01:41.000Z"
+    },
+    {
+      "MessageId": "36",
+      "ConversationId": "16",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 45)\n\"Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt.\"\n\n[Nguồn 3] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-17T21:01:41.000Z"
+    },
+    {
+      "MessageId": "37",
+      "ConversationId": "17",
+      "Role": "USER",
+      "Content": "helo",
+      "CreatedAt": "2026-10-17T21:15:19.000Z"
+    },
+    {
+      "MessageId": "38",
+      "ConversationId": "17",
+      "Role": "ASSISTANT",
+      "Content": "Thư viện số chưa có tài liệu phù hợp hoặc được cấp phép để trả lời nội dung này.",
+      "CreatedAt": "2026-10-17T21:15:19.000Z"
+    },
+    {
+      "MessageId": "39",
+      "ConversationId": "18",
+      "Role": "USER",
+      "Content": "Lập trình nên bắt đầu từ đâu",
+      "CreatedAt": "2026-10-18T16:43:19.000Z"
+    },
+    {
+      "MessageId": "40",
+      "ConversationId": "18",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 7)\n\"Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-18T16:43:19.000Z"
+    },
+    {
+      "MessageId": "41",
+      "ConversationId": "19",
+      "Role": "USER",
+      "Content": "hello bạn",
+      "CreatedAt": "2026-10-18T16:49:31.000Z"
+    },
+    {
+      "MessageId": "42",
+      "ConversationId": "19",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-18T16:49:31.000Z"
+    },
+    {
+      "MessageId": "43",
+      "ConversationId": "20",
+      "Role": "USER",
+      "Content": "xin chào bạn",
+      "CreatedAt": "2026-10-18T16:49:59.000Z"
+    },
+    {
+      "MessageId": "44",
+      "ConversationId": "20",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-18T16:49:59.000Z"
+    },
+    {
+      "MessageId": "45",
+      "ConversationId": "21",
+      "Role": "USER",
+      "Content": "hi",
+      "CreatedAt": "2026-10-18T16:51:34.000Z"
+    },
+    {
+      "MessageId": "46",
+      "ConversationId": "21",
+      "Role": "ASSISTANT",
+      "Content": "Dựa trên các tài liệu chính thức trong thư viện số EduLib AI:\n\n[Nguồn 1] Tài liệu: \"Giáo trình Cấu trúc dữ liệu và Giải thuật\" (Trang 12)\n\"Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc.\"\n\n[Nguồn 2] Tài liệu: \"Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số\" (Trang 3)\n\"Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\"\n\nNội dung trên giải thích trực tiếp cho thắc mắc của bạn với đầy đủ căn cứ tài liệu.",
+      "CreatedAt": "2026-10-18T16:51:34.000Z"
+    },
+    {
+      "MessageId": "47",
+      "ConversationId": "22",
+      "Role": "USER",
+      "Content": "Lập trình nên bắt đầu từ đâu",
+      "CreatedAt": "2026-10-18T17:04:43.000Z"
+    },
+    {
+      "MessageId": "48",
+      "ConversationId": "22",
+      "Role": "ASSISTANT",
+      "Content": "### 💡 1. Giải đáp chi tiết\n\nDưới đây là phần tổng hợp kiến thức chuyên môn về vấn đề **\"Lập trình nên bắt đầu từ đâu\"** từ các tài liệu học thuật đã được thẩm định:\n\n- Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.\n\n- Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.\n\n---\n\n### 📜 2. Trích dẫn từ các nguồn tài liệu\n\n- 📖 **Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số** (Trang 7):\n  *&ldquo;Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5.&rdquo;*\n\n- 📖 **Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số** (Trang 3):\n  *&ldquo;Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường.&rdquo;*\n\n---\n\n### 📚 3. Cuốn sách bạn nên tìm đọc trong thư viện\n\n- 📚 **Nghiên cứu ứng dụng Retrieval-Augmented Generation (RAG) trong thư viện số** (Mã tài liệu: `DO000002`)\n  👉 *Khuyến nghị:* Bạn có thể tìm đọc tài liệu này trong kho thư viện số để tra cứu toàn văn và các chương bài tập liên quan.",
+      "CreatedAt": "2026-10-18T17:04:44.000Z"
+    },
+    {
+      "MessageId": "49",
+      "ConversationId": "23",
+      "Role": "USER",
+      "Content": "chào bạn",
+      "CreatedAt": "2026-10-18T17:05:07.000Z"
+    },
+    {
+      "MessageId": "50",
+      "ConversationId": "23",
+      "Role": "ASSISTANT",
+      "Content": "Xin chào bạn! 👋\n\nTôi là **EduLib AI** – Trợ lý Thư viện số và Tra cứu học liệu thông minh dựa trên mô hình **RAG (Retrieval-Augmented Generation)**.\n\nTôi có thể đồng hành và hỗ trợ bạn:\n- 🔍 **Giải đáp kiến thức chuyên sâu:** Trả lời trực tiếp và mạch lạc các câu hỏi học thuật như ChatGPT/Gemini, đảm bảo chuẩn xác dựa trên kho học liệu chính thống của nhà trường.\n- 📜 **Trích dẫn nguồn minh bạch:** Cung cấp dẫn chứng cụ thể từng đoạn trích và số trang trong giáo trình để bạn đối chiếu kiểm chứng.\n- 📚 **Gợi ý sách nên tìm đọc:** Đề xuất chính xác các cuốn sách, giáo trình liên quan đang có trong thư viện kèm mã số tài liệu để bạn dễ dàng mượn hoặc tra cứu.\n\nHôm nay bạn cần tìm cuốn sách nào hoặc cần giải đáp nội dung môn học gì? Hãy hỏi mình ngay nhé! 😊",
+      "CreatedAt": "2026-10-18T17:05:07.000Z"
+    }
+  ],
+  "messageSources": [
+    {
+      "MessageSourceId": "1",
+      "MessageId": "2",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "2",
+      "MessageId": "2",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "3",
+      "MessageId": "4",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "4",
+      "MessageId": "4",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "5",
+      "MessageId": "6",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "6",
+      "MessageId": "6",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "7",
+      "MessageId": "8",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "8",
+      "MessageId": "8",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 2,
+      "Score": "0.032002",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "9",
+      "MessageId": "10",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "10",
+      "MessageId": "10",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 2,
+      "Score": "0.032002",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "11",
+      "MessageId": "12",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 1,
+      "Score": "0.032266",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "12",
+      "MessageId": "12",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "13",
+      "MessageId": "14",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032002",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "14",
+      "MessageId": "14",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 2,
+      "Score": "0.031778",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "15",
+      "MessageId": "16",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032522",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "16",
+      "MessageId": "16",
+      "ChunkId": "5",
+      "DocumentId": "4",
+      "PageNumber": 25,
+      "SourceRank": 2,
+      "Score": "0.031778",
+      "CitationText": "Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent."
+    },
+    {
+      "MessageSourceId": "17",
+      "MessageId": "18",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "18",
+      "MessageId": "18",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.031754",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "19",
+      "MessageId": "20",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 1,
+      "Score": "0.032266",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "20",
+      "MessageId": "20",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "21",
+      "MessageId": "28",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032018",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "22",
+      "MessageId": "28",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032002",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "23",
+      "MessageId": "28",
+      "ChunkId": "5",
+      "DocumentId": "4",
+      "PageNumber": 25,
+      "SourceRank": 3,
+      "Score": "0.031778",
+      "CitationText": "Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent."
+    },
+    {
+      "MessageSourceId": "24",
+      "MessageId": "30",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "25",
+      "MessageId": "30",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "26",
+      "MessageId": "30",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 3,
+      "Score": "0.031498",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "27",
+      "MessageId": "32",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "28",
+      "MessageId": "32",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 2,
+      "Score": "0.031754",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "29",
+      "MessageId": "32",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 3,
+      "Score": "0.031514",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "30",
+      "MessageId": "34",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 1,
+      "Score": "0.032002",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "31",
+      "MessageId": "34",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 2,
+      "Score": "0.031778",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "32",
+      "MessageId": "34",
+      "ChunkId": "5",
+      "DocumentId": "4",
+      "PageNumber": 25,
+      "SourceRank": 3,
+      "Score": "0.031778",
+      "CitationText": "Mạng nơ-ron nhân tạo học các trọng số thông qua thuật toán lan truyền ngược Backpropagation và hàm tối ưu hóa Gradient Descent."
+    },
+    {
+      "MessageSourceId": "33",
+      "MessageId": "36",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032787",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "34",
+      "MessageId": "36",
+      "ChunkId": "2",
+      "DocumentId": "2",
+      "PageNumber": 45,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Thuật toán sắp xếp nhanh QuickSort có độ phức tạp trung bình là O(n log n), sử dụng chiến lược chia để trị để phân hoạch mảng xung quanh một phần tử chốt."
+    },
+    {
+      "MessageSourceId": "35",
+      "MessageId": "36",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 3,
+      "Score": "0.031498",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "36",
+      "MessageId": "40",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 1,
+      "Score": "0.032266",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "37",
+      "MessageId": "40",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "38",
+      "MessageId": "42",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032018",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "39",
+      "MessageId": "42",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032002",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "40",
+      "MessageId": "44",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032018",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "41",
+      "MessageId": "44",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032002",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "42",
+      "MessageId": "46",
+      "ChunkId": "1",
+      "DocumentId": "2",
+      "PageNumber": 12,
+      "SourceRank": 1,
+      "Score": "0.032018",
+      "CitationText": "Cây nhị phân tìm kiếm (Binary Search Tree - BST) là cấu trúc dữ liệu cây trong đó mỗi nút có tối đa hai con và khóa của nút con bên trái luôn nhỏ hơn khóa của nút gốc."
+    },
+    {
+      "MessageSourceId": "43",
+      "MessageId": "46",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032002",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    },
+    {
+      "MessageSourceId": "44",
+      "MessageId": "48",
+      "ChunkId": "4",
+      "DocumentId": "3",
+      "PageNumber": 7,
+      "SourceRank": 1,
+      "Score": "0.032266",
+      "CitationText": "Kỹ thuật Hybrid Search kết hợp xếp hạng tương hỗ Reciprocal Rank Fusion (RRF) giữa tìm kiếm từ khóa BM25 và vector embedding giúp tăng đáng kể chỉ số Recall@5."
+    },
+    {
+      "MessageSourceId": "45",
+      "MessageId": "48",
+      "ChunkId": "3",
+      "DocumentId": "3",
+      "PageNumber": 3,
+      "SourceRank": 2,
+      "Score": "0.032258",
+      "CitationText": "Retrieval-Augmented Generation (RAG) kết hợp tìm kiếm ngữ nghĩa với mô hình ngôn ngữ lớn để trích xuất tri thức chính xác từ cơ sở dữ liệu học liệu số đa trường."
+    }
+  ],
+  "downloadHistories": [],
+  "favorites": [],
+  "readingHistories": [],
+  "notifications": [
+    {
+      "NotificationId": "1",
+      "UserId": "1",
+      "SchoolId": null,
+      "Title": "Chào mừng bạn đến với EduLib AI!",
+      "Message": "Hệ thống quản lý học liệu số liên trường và tra cứu RAG AI đã sẵn sàng hoạt động.",
+      "Type": "SUCCESS",
+      "IsRead": true,
+      "Link": "/school-admin",
+      "CreatedAt": "2026-10-17T15:20:36.106Z"
+    },
+    {
+      "NotificationId": "2",
+      "UserId": "1",
+      "SchoolId": null,
+      "Title": "Chính sách chia sẻ học liệu mới",
+      "Message": "Tài liệu PUBLIC hiện có thể được truy xuất chéo bởi các trường đại học trong mạng lưới liên kết.",
+      "Type": "INFO",
+      "IsRead": true,
+      "Link": "/school-admin",
+      "CreatedAt": "2026-10-17T13:30:36.106Z"
+    },
+    {
+      "NotificationId": "3",
+      "UserId": "1",
+      "SchoolId": null,
+      "Title": "Cảnh báo an toàn dữ liệu",
+      "Message": "Vui lòng định kỳ cập nhật mật khẩu để đảm bảo tính bảo mật tài khoản quản trị.",
+      "Type": "WARNING",
+      "IsRead": true,
+      "Link": "/school-admin",
+      "CreatedAt": "2026-10-16T15:30:36.106Z"
+    },
+    {
+      "NotificationId": "4",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "Chào mừng bạn đến với EduLib AI!",
+      "Message": "Hệ thống quản lý học liệu số liên trường và tra cứu RAG AI đã sẵn sàng hoạt động.",
+      "Type": "SUCCESS",
+      "IsRead": true,
+      "Link": "/school-admin",
+      "CreatedAt": "2026-10-17T15:20:36.116Z"
+    },
+    {
+      "NotificationId": "5",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "Chính sách chia sẻ học liệu mới",
+      "Message": "Tài liệu PUBLIC hiện có thể được truy xuất chéo bởi các trường đại học trong mạng lưới liên kết.",
+      "Type": "INFO",
+      "IsRead": true,
+      "Link": "/school-admin",
+      "CreatedAt": "2026-10-17T13:30:36.116Z"
+    },
+    {
+      "NotificationId": "6",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "Cảnh báo an toàn dữ liệu",
+      "Message": "Vui lòng định kỳ cập nhật mật khẩu để đảm bảo tính bảo mật tài khoản quản trị.",
+      "Type": "WARNING",
+      "IsRead": true,
+      "Link": "/school-admin",
+      "CreatedAt": "2026-10-16T15:30:36.116Z"
+    },
+    {
+      "NotificationId": "7",
+      "UserId": "2",
+      "SchoolId": "2",
+      "Title": "Học liệu mới được duyệt",
+      "Message": "Tài liệu Giải tích 1 đã sẵn sàng tra cứu.",
+      "Type": "SUCCESS",
+      "IsRead": true,
+      "Link": null,
+      "CreatedAt": "2026-10-17T15:43:19.066Z"
+    },
+    {
+      "NotificationId": "8",
+      "UserId": "1",
+      "SchoolId": "2",
+      "Title": "Học liệu mới được duyệt",
+      "Message": "Tài liệu Giải tích 1 đã sẵn sàng tra cứu.",
+      "Type": "SUCCESS",
+      "IsRead": true,
+      "Link": null,
+      "CreatedAt": "2026-10-17T15:44:27.427Z"
+    }
+  ]
+}

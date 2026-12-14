@@ -64,6 +64,7 @@ export default function AIAssistantPage() {
   const [retryQuestion, setRetryQuestion] = useState("");
 
   const messagesEndRef = useRef(null);
+  const chatContainerRef = useRef(null);
   const questionRef = useRef(null);
 
   const loadHistory = useCallback(async () => {
@@ -102,7 +103,14 @@ export default function AIAssistantPage() {
   }, [loadHistory]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages, loading]);
 
   async function restoreChat(chat) {
@@ -175,7 +183,7 @@ if (!result.success) {
     if (!content || loading) return;
 
     const userMessage = {
-      id: `temp-user-${Date.now()}`,
+      id: `temp-user-${crypto.randomUUID()}`,
       role: "user",
       content,
       citations: [],
@@ -389,7 +397,10 @@ if (!result.success) {
             </button>
           </header>
 
-          <div className="flex flex-1 flex-col overflow-y-auto px-4 py-6 md:px-10">
+          <div
+            ref={chatContainerRef}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 md:px-10"
+          >
             {messages.length === 0 ? (
               <div className="m-auto w-full max-w-3xl py-10">
                 <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-indigo-100 text-indigo-700">

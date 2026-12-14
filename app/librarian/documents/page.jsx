@@ -3,13 +3,16 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
+import ImportDocumentsModal from "@/components/ImportDocumentsModal";
 
 export default function LibrarianDocumentsPage() {
   const toast = useToast();
 
   const [loading, setLoading] = useState(true);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [documents, setDocuments] = useState([]);
   const [documentTypes, setDocumentTypes] = useState([]);
+  const [licenses, setLicenses] = useState([]);
 
   // Bộ lọc
   const [search, setSearch] = useState("");
@@ -27,6 +30,7 @@ export default function LibrarianDocumentsPage() {
     isbn: "",
     pageCount: "",
     visibility: "SCHOOL",
+    licenseId: "",
     description: "",
   });
 const [pdfFile, setPdfFile] = useState(null);
@@ -72,6 +76,15 @@ const [pdfFile, setPdfFile] = useState(null);
   useEffect(() => {
     loadDocuments();
   }, [loadDocuments]);
+
+  useEffect(() => {
+    fetch("/api/admin/licenses?activeOnly=1", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j.success) setLicenses(j.data || []);
+      })
+      .catch(() => {});
+  }, []);
 
   // 2. Xử lý Toggle Bookmark
   const handleToggleBookmark = async (docId) => {
@@ -152,6 +165,7 @@ const [pdfFile, setPdfFile] = useState(null);
       formPayload.append("isbn", formData.isbn);
       formPayload.append("pageCount", formData.pageCount);
       formPayload.append("visibility", formData.visibility);
+      formPayload.append("licenseId", formData.licenseId || "");
       formPayload.append("description", formData.description);
       if (pdfFile) {
         formPayload.append("file", pdfFile);
@@ -175,6 +189,7 @@ const [pdfFile, setPdfFile] = useState(null);
           isbn: "",
           pageCount: "",
           visibility: "SCHOOL",
+          licenseId: "",
           description: "",
         });
         loadDocuments();
@@ -198,13 +213,23 @@ const [pdfFile, setPdfFile] = useState(null);
           </p>
         </div>
 
-        <button
-          onClick={() => setShowUploadModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
-        >
-          <span>➕</span>
-          <span>Tải lên học liệu mới</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            <span>📥</span>
+            <span>Import hàng loạt (Excel + PDF)</span>
+          </button>
+
+          <button
+            onClick={() => setShowUploadModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            <span>➕</span>
+            <span>Tải lên học liệu mới</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. THANH BỘ LỌC (SEARCH & FILTERS) */}
@@ -433,6 +458,22 @@ const [pdfFile, setPdfFile] = useState(null);
                 </div>
               </div>
 
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Gói bản quyền / License (Quyền RAG & Tải)</label>
+                <select
+                  value={formData.licenseId}
+                  onChange={(e) => setFormData({ ...formData, licenseId: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">-- Mặc định (Cho phép RAG & Tải) --</option>
+                  {licenses.map((lic) => (
+                    <option key={lic.licenseId} value={lic.licenseId}>
+                      {lic.licenseName} ({lic.canUseForRAG ? "RAG: Có" : "RAG: Cấm"} | {lic.canDownload ? (lic.canShare ? "Tải: Mọi trường" : "Tải: Chỉ nội bộ") : "Tải: Cấm"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">Nhà xuất bản</label>
@@ -571,6 +612,12 @@ const [pdfFile, setPdfFile] = useState(null);
           </div>
         </div>
       )}
+
+      <ImportDocumentsModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={() => loadDocuments()}
+      />
     </div>
   );
 }

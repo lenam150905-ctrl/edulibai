@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
   calculateBM25,
   calculateRRF,
 } from "@/lib/search/vector-utils";
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
 function getQueryVectorDemo(query) {
   const q = query.toLowerCase();
@@ -43,7 +44,7 @@ export async function GET(request) {
       });
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Truy vấn các chunk hợp lệ theo phạm vi trường và trạng thái ACTIVE
     const chunks = await prisma.documentChunk.findMany({
@@ -67,6 +68,8 @@ export async function GET(request) {
         },
         Embedding: {
           select: {
+            ModelName: true,
+            Dimension: true,
             VectorData: true,
           },
         },
@@ -90,7 +93,7 @@ export async function GET(request) {
     const bm25Ranked = calculateBM25(query, bm25Docs);
 
     // 3. Chấm điểm & Xếp hạng Vector Search
-    const queryVector = getQueryVectorDemo(query);
+    const queryVector = await generateQueryVectorForChunks(query, chunks);
     const vectorScored = chunks
       .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)
       .map((chunk) => {
@@ -99,7 +102,8 @@ export async function GET(request) {
           id: chunk.ChunkId.toString(),
           similarity: cosineSimilarity(queryVector, chunkVector),
         };
-      });
+      })
+      .filter((item) => item.similarity > 0.1);
     vectorScored.sort((a, b) => b.similarity - a.similarity);
 
     // 4. Hợp nhất thứ hạng bằng RRF (k = 60)

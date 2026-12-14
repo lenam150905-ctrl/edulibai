@@ -257,17 +257,22 @@ export default function MyRequestsPage() {
                       )}
                     </div>
 
-                    {item.Status === "APPROVED" && (
-                      <div className="mt-4">
-                        <Link
-                          href={`/student/documents/${doc?.DocumentId}`}
+                    {item.Status === "APPROVED" && doc?.DocumentId && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <a
+                          href={`/api/documents/${doc.DocumentId}/download?mode=view`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
                         >
-                          Mở tài liệu <span className="ml-2" aria-hidden="true">→</span>
-                        </Link>
-                        <p className="mt-2 text-xs text-slate-500">
-                          Quyền đọc thực tế vẫn được kiểm tra ở máy chủ.
-                        </p>
+                          👁️ Xem giáo trình
+                        </a>
+                        <a
+                          href={`/api/documents/${doc.DocumentId}/download`}
+                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                        >
+                          📥 Tải PDF
+                        </a>
                       </div>
                     )}
                   </div>

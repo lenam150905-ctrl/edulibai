@@ -1,17 +1,19 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 import DocumentProcessingModal from "@/components/DocumentProcessingModal";
+import ImportDocumentsModal from "@/components/ImportDocumentsModal";
 
-export default function AdminDocumentsPage() {
+function AdminDocumentsContent() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const currentSchoolParam = searchParams.get("schoolId") || "all";
 
   const [documents, setDocuments] = useState([]);
   const [schools, setSchools] = useState([]);
+  const [licenses, setLicenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedSchoolFilter, setSelectedSchoolFilter] = useState(currentSchoolParam);
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,6 +22,7 @@ export default function AdminDocumentsPage() {
 
   // Modal Tiến trình xử lý (Mục 5)
   const [processingDocId, setProcessingDocId] = useState(null);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   // Modal Sửa Tài liệu
   const [editingDoc, setEditingDoc] = useState(null);
@@ -28,6 +31,7 @@ export default function AdminDocumentsPage() {
     description: "",
     visibility: "SCHOOL",
     status: "ACTIVE",
+    licenseId: "",
   });
 
   // Modal Xem chi tiết
@@ -80,6 +84,13 @@ export default function AdminDocumentsPage() {
         if (json.success) setSchools(json.data);
       })
       .catch((err) => console.error(err));
+
+    fetch("/api/admin/licenses?activeOnly=1")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setLicenses(json.data || []);
+      })
+      .catch((err) => console.error(err));
   }, [searchParams]);
 
   const handleToggleVisibility = async (documentId, currentVisibility) => {
@@ -109,6 +120,7 @@ export default function AdminDocumentsPage() {
       description: doc.description || "",
       visibility: doc.visibility || "SCHOOL",
       status: doc.status || "ACTIVE",
+      licenseId: doc.license?.licenseId || "",
     });
   };
 
@@ -186,21 +198,31 @@ export default function AdminDocumentsPage() {
           </p>
         </div>
 
-        {/* THÔNG BÁO BỘ LỌC TRƯỜNG ĐANG ĐƯỢC CHỌN TỪ HEADER */}
-        <div className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-700 shadow-2xs">
-          <span>🏛️ Trường học:</span>
-          <span className="font-bold text-[#FF9800]">
-            {selectedSchoolFilter === "all"
-              ? "Toàn bộ hệ thống (Tất cả trường)"
-              : `${selectedSchoolObj?.schoolCode || "SC"} - ${selectedSchoolObj?.schoolName || selectedSchoolFilter}`}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => fetchDocuments()}
-            className="ml-2 text-gray-400 hover:text-gray-700 font-bold cursor-pointer"
-            title="Tải lại danh sách"
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF9800] hover:bg-orange-600 text-white rounded-xl text-xs font-semibold transition shadow-2xs cursor-pointer"
           >
-            🔄
+            <span>📥</span>
+            <span>Import Excel hàng loạt</span>
           </button>
+
+          {/* THÔNG BÁO BỘ LỌC TRƯỜNG ĐANG ĐƯỢC CHỌN TỪ HEADER */}
+          <div className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-700 shadow-2xs">
+            <span>🏛️ Trường học:</span>
+            <span className="font-bold text-[#FF9800]">
+              {selectedSchoolFilter === "all"
+                ? "Toàn bộ hệ thống (Tất cả trường)"
+                : `${selectedSchoolObj?.schoolCode || "SC"} - ${selectedSchoolObj?.schoolName || selectedSchoolFilter}`}
+            </span>
+            <button
+              onClick={() => fetchDocuments()}
+              className="ml-2 text-gray-400 hover:text-gray-700 font-bold cursor-pointer"
+              title="Tải lại danh sách"
+            >
+              🔄
+            </button>
+          </div>
         </div>
       </div>
 
@@ -499,6 +521,24 @@ export default function AdminDocumentsPage() {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Gói bản quyền / License (Quyền RAG & Tải)
+                </label>
+                <select
+                  value={editForm.licenseId}
+                  onChange={(e) => setEditForm({ ...editForm, licenseId: e.target.value })}
+                  className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
+                >
+                  <option value="">-- Mặc định (Cho phép RAG & Tải) --</option>
+                  {licenses.map((lic) => (
+                    <option key={lic.licenseId} value={lic.licenseId}>
+                      {lic.licenseName} ({lic.canUseForRAG ? "RAG: Có" : "RAG: Cấm"} | {lic.canDownload ? (lic.canShare ? "Tải: Mọi trường" : "Tải: Chỉ nội bộ") : "Tải: Cấm"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
                 <button
                   type="button"
@@ -561,6 +601,21 @@ export default function AdminDocumentsPage() {
           onUpdated={() => fetchDocuments(selectedSchoolFilter)}
         />
       )}
+
+      <ImportDocumentsModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={() => fetchDocuments(selectedSchoolFilter)}
+        schoolId={selectedSchoolFilter !== "all" ? selectedSchoolFilter : null}
+      />
     </div>
+  );
+}
+
+export default function AdminDocumentsPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminDocumentsContent />
+    </Suspense>
   );
 }
