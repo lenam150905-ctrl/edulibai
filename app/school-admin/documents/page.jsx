@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/Toast";
 import DocumentProcessingModal from "@/components/DocumentProcessingModal";
+import DocumentAuthorsEditor from "@/components/DocumentAuthorsEditor";
 
 export default function SchoolDocumentsPage() {
   const toast = useToast();
@@ -359,6 +360,19 @@ export default function SchoolDocumentsPage() {
                   <p className="font-semibold text-gray-800">{viewingDoc.uploader?.fullName || "—"}</p>
                 </div>
               </div>
+
+              <DocumentAuthorsEditor
+                documentId={viewingDoc.documentId}
+                initialAuthors={viewingDoc.authors || []}
+                onSaved={(nextAuthors) => {
+                  setViewingDoc((prev) => (prev ? { ...prev, authors: nextAuthors } : null));
+                  setDocuments((prev) =>
+                    prev.map((d) =>
+                      d.documentId === viewingDoc.documentId ? { ...d, authors: nextAuthors } : d
+                    )
+                  );
+                }}
+              />
 
               <div>
                 <span className="font-semibold text-gray-600">Mô tả tóm tắt:</span>

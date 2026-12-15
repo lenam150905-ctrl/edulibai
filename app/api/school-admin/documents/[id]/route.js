@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
+import { parseAuthorNames, syncDocumentAuthors } from "@/lib/documents/author-helpers";
+import { parseTagNames, syncDocumentTags } from "@/lib/documents/tag-helpers";
 
 /**
  * PATCH: Cập nhật thông tin tài liệu, phạm vi, trạng thái và gói License bản quyền
@@ -88,6 +90,14 @@ export async function PATCH(request, { params }) {
             },
           });
         }
+      }
+
+      if (body.authors !== undefined) {
+        await syncDocumentAuthors(tx, docId, parseAuthorNames(body.authors));
+      }
+
+      if (body.tags !== undefined) {
+        await syncDocumentTags(tx, docId, existingDoc.SchoolId, parseTagNames(body.tags));
       }
     });
 

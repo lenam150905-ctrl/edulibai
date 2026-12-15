@@ -14,11 +14,14 @@ export default function NotificationDropdown({ basePath = "/school-admin" }) {
   const isFirstLoadRef = useRef(true);
 
   const pollingIntervalRef = useRef(null);
+  const isLoggingOutRef = useRef(false);
 
   // Hàm tải thông báo và phát hiện Real-time
   const fetchNotifications = async (isPolling = false) => {
+    if (isLoggingOutRef.current) return;
     try {
       const res = await fetch("/api/notifications");
+      if (isLoggingOutRef.current) return;
       if (res.status === 401) {
         // Hết hạn phiên đăng nhập -> Dừng polling ngay lập tức để tránh lặp vô tận
         if (pollingIntervalRef.current) {
@@ -83,11 +86,21 @@ export default function NotificationDropdown({ basePath = "/school-admin" }) {
     }
     document.addEventListener("mousedown", handleClickOutside);
 
+    const handleAuthLogout = () => {
+      isLoggingOutRef.current = true;
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+    window.addEventListener("auth:logout", handleAuthLogout);
+
     return () => {
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
       }
       document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("auth:logout", handleAuthLogout);
     };
   }, []);
 

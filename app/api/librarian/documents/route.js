@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { extractTextFromPDF, cleanExtractedText, chunkText } from "@/lib/rag/pdf-chunker";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
+import { parseAuthorNames, syncDocumentAuthors } from "@/lib/documents/author-helpers";
+import { parseTagNames, syncDocumentTags } from "@/lib/documents/tag-helpers";
 
 // Hàm hỗ trợ tự động sinh mã tài liệu (VD: DO000004)
 async function generateNextDocumentCode() {
@@ -56,6 +58,7 @@ export async function GET(request) {
     const search = searchParams.get("search")?.trim() || "";
     const typeId = searchParams.get("typeId");
     const visibility = searchParams.get("visibility");
+    const tag = searchParams.get("tag")?.trim();
 
     const whereCondition = {
       SchoolId: schoolId,
@@ -68,6 +71,14 @@ export async function GET(request) {
 
     if (typeId && typeId !== "ALL") {
       whereCondition.DocumentTypeId = BigInt(typeId);
+    }
+
+    if (tag) {
+      whereCondition.DocumentTag = {
+        some: {
+          Tag: { TagName: { contains: tag, mode: "insensitive" } },
+        },
+      };
     }
 
     if (search) {
@@ -96,6 +107,11 @@ export async function GET(request) {
               Author: { select: { FullName: true } },
             },
             orderBy: { AuthorOrder: "asc" },
+          },
+          DocumentTag: {
+            include: {
+              Tag: { select: { TagId: true, TagName: true } },
+            },
           },
           _count: {
             select: {
@@ -132,6 +148,7 @@ export async function GET(request) {
       createdAt: doc.CreatedAt?.toISOString(),
       uploaderName: doc.User?.FullName || doc.User?.Username || "N/A",
       authors: doc.DocumentAuthor?.map((da) => da.Author.FullName) || [],
+      tags: doc.DocumentTag?.map((dt) => dt.Tag.TagName) || [],
       favoriteCount: doc._count?.Favorite || 0,
       inCollectionCount: doc._count?.CollectionDocument || 0,
       chunkCount: doc._count?.DocumentChunk || 0,
@@ -217,6 +234,8 @@ export async function POST(request) {
         pageCount: formData.get("pageCount")?.toString() || "",
         visibility: formData.get("visibility")?.toString() || "SCHOOL",
         licenseId: formData.get("licenseId")?.toString() || "",
+        authors: formData.get("authors")?.toString() || "",
+        tags: formData.get("tags")?.toString() || "",
       };
       uploadedFile = formData.get("file");
     } else {
@@ -339,14 +358,26 @@ export async function POST(request) {
         },
       });
 
-      // 2. Tạo DocumentFile nếu có upload file
+      // 2. Tạo DocumentFile & DocumentVersion v1 nếu có upload file
+      let initialVersionId = null;
       if (fileRecordData) {
-        await tx.documentFile.create({
+        const createdFile = await tx.documentFile.create({
           data: {
             ...fileRecordData,
             DocumentId: createdDoc.DocumentId,
           },
         });
+        const createdVersion = await tx.documentVersion.create({
+          data: {
+            DocumentId: createdDoc.DocumentId,
+            VersionNumber: 1,
+            DocumentFileId: createdFile.DocumentFileId,
+            ChangeNote: "Phiên bản đầu tiên",
+            CreatedBy: userId,
+            IsCurrent: true,
+          },
+        });
+        initialVersionId = createdVersion.DocumentVersionId;
       }
 
       // 3. Tạo DocumentChunk (Chia đoạn nhỏ cho AI)
@@ -354,6 +385,7 @@ export async function POST(request) {
         await tx.documentChunk.createMany({
           data: chunksToSave.map((c) => ({
             DocumentId: createdDoc.DocumentId,
+            DocumentVersionId: initialVersionId,
             ChunkIndex: c.ChunkIndex,
             Content: c.Content,
             TokenCount: c.TokenCount,
@@ -366,6 +398,7 @@ export async function POST(request) {
       await tx.documentProcessing.create({
         data: {
           DocumentId: createdDoc.DocumentId,
+          DocumentVersionId: initialVersionId,
           Status: "COMPLETED",
           CurrentStep: "INDEX",
           StartedAt: new Date(),
@@ -386,6 +419,18 @@ export async function POST(request) {
             IsActive: true,
           },
         });
+      }
+
+      // 6. Gắn danh sách tác giả (nhiều tác giả) nếu có
+      const authorNames = parseAuthorNames(bodyData.authors);
+      if (authorNames.length > 0) {
+        await syncDocumentAuthors(tx, createdDoc.DocumentId, authorNames);
+      }
+
+      // 7. Gắn danh sách thẻ (Tag) nếu có
+      const tagNames = parseTagNames(bodyData.tags);
+      if (tagNames.length > 0) {
+        await syncDocumentTags(tx, createdDoc.DocumentId, schoolId, tagNames);
       }
 
       return createdDoc;

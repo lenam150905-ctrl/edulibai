@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
 import ImportDocumentsModal from "@/components/ImportDocumentsModal";
+import DocumentAuthorsEditor from "@/components/DocumentAuthorsEditor";
 
 export default function LibrarianDocumentsPage() {
   const toast = useToast();
@@ -24,6 +25,7 @@ export default function LibrarianDocumentsPage() {
   const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
+    authors: "",
     documentTypeId: "",
     publisher: "",
     publicationYear: new Date().getFullYear().toString(),
@@ -34,6 +36,7 @@ export default function LibrarianDocumentsPage() {
     description: "",
   });
 const [pdfFile, setPdfFile] = useState(null);
+  const [viewingDoc, setViewingDoc] = useState(null);
   // Modal thêm vào bộ sưu tập
   const [showAddToColModal, setShowAddToColModal] = useState(false);
   const [targetDoc, setTargetDoc] = useState(null);
@@ -159,6 +162,7 @@ const [pdfFile, setPdfFile] = useState(null);
     try {
       const formPayload = new FormData();
       formPayload.append("title", formData.title);
+      formPayload.append("authors", formData.authors || "");
       formPayload.append("documentTypeId", formData.documentTypeId);
       formPayload.append("publisher", formData.publisher);
       formPayload.append("publicationYear", formData.publicationYear);
@@ -183,6 +187,7 @@ const [pdfFile, setPdfFile] = useState(null);
         setPdfFile(null);
         setFormData({
           title: "",
+    authors: "",
           documentTypeId: documentTypes[0]?.id || "",
           publisher: "",
           publicationYear: new Date().getFullYear().toString(),
@@ -357,6 +362,13 @@ const [pdfFile, setPdfFile] = useState(null);
                       </div>
                     </td>
                     <td className="py-3.5 px-5 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        onClick={() => setViewingDoc(doc)}
+                        title="Xem chi tiết & quản lý tác giả"
+                        className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-medium transition cursor-pointer"
+                      >
+                        👁️ Chi tiết
+                      </button>
                       {/* Nút Đánh dấu yêu thích */}
                       <button
                         onClick={() => handleToggleBookmark(doc.id)}
@@ -410,6 +422,18 @@ const [pdfFile, setPdfFile] = useState(null);
                 />
               </div>
                             {/* Ô Tải lên file PDF thật */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Tác giả (nhiều tác giả cách nhau bởi dấu phẩy)
+                </label>
+                <input
+                  type="text"
+                  placeholder="VD: Nguyễn Văn A, Trần Thị B"
+                  value={formData.authors}
+                  onChange={(e) => setFormData({ ...formData, authors: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none"
+                />
+              </div>
               <div>
                 <label className="block font-bold text-gray-700 mb-1">
                   File tài liệu PDF (Tự động trích xuất chữ & chia Chunk RAG)
@@ -608,6 +632,76 @@ const [pdfFile, setPdfFile] = useState(null);
                   {addingToCol ? "Đang thêm..." : "Xác nhận thêm"}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. MODAL XEM CHI TIẾT & QUẢN LÝ TÁC GIẢ */}
+      {viewingDoc && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between border-b border-gray-100 pb-3">
+              <div>
+                <span className="text-[11px] font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                  {viewingDoc.code}
+                </span>
+                <h3 className="text-base font-bold text-gray-900 mt-1">{viewingDoc.title}</h3>
+              </div>
+              <button
+                onClick={() => setViewingDoc(null)}
+                className="text-gray-400 hover:text-gray-600 text-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 bg-gray-50 p-3 rounded-xl text-xs">
+              <div>
+                <span className="text-gray-400">Loại học liệu:</span>
+                <p className="font-semibold text-gray-800">{viewingDoc.typeName}</p>
+              </div>
+              <div>
+                <span className="text-gray-400">Nhà xuất bản:</span>
+                <p className="font-semibold text-gray-800">{viewingDoc.publisher || "—"}</p>
+              </div>
+              <div>
+                <span className="text-gray-400">Năm xuất bản:</span>
+                <p className="font-semibold text-gray-800">{viewingDoc.publicationYear || "—"}</p>
+              </div>
+              <div>
+                <span className="text-gray-400">Số trang / Chunks:</span>
+                <p className="font-semibold text-emerald-700">
+                  {viewingDoc.pageCount || "—"} trang ({viewingDoc.chunkCount || 0} chunks)
+                </p>
+              </div>
+            </div>
+
+            <DocumentAuthorsEditor
+              documentId={viewingDoc.id}
+              initialAuthors={viewingDoc.authors || []}
+              onSaved={(nextAuthors) => {
+                setViewingDoc((prev) => (prev ? { ...prev, authors: nextAuthors } : null));
+                setDocuments((prev) =>
+                  prev.map((d) => (d.id === viewingDoc.id ? { ...d, authors: nextAuthors } : d))
+                );
+              }}
+            />
+
+            <div className="text-xs">
+              <span className="font-semibold text-gray-600">Mô tả tóm tắt:</span>
+              <p className="mt-1 text-gray-600 italic bg-gray-50 border border-gray-100 p-3 rounded-xl">
+                {viewingDoc.description || "Chưa có mô tả cho tài liệu này."}
+              </p>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-gray-100">
+              <button
+                onClick={() => setViewingDoc(null)}
+                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
             </div>
           </div>
         </div>

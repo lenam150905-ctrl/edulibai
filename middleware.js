@@ -10,6 +10,7 @@ const JWT_SECRET = new TextEncoder().encode(
 const PUBLIC_PATHS = [
   "/login",
   "/api/auth/login",
+  "/api/auth/logout",
   "/api/auth/register",
   "/api/auth/refresh",
 ];

@@ -36,23 +36,21 @@ function SchoolAdminLayoutContent({ children }) {
   const handleLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("auth:logout"));
+    }
     try {
       const res = await fetch("/api/auth/logout", {
         method: "POST",
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         toast.success(t("Đăng xuất thành công. Đang chuyển về trang đăng nhập...", "Logged out successfully. Redirecting to login..."));
-        setTimeout(() => {
-          window.location.replace("/login");
-        }, 800);
-      } else {
-        toast.error(t("Không thể đăng xuất lúc này. Vui lòng thử lại!", "Unable to logout right now. Please try again!"));
-        setLoggingOut(false);
       }
     } catch {
-      toast.error(t("Lỗi kết nối khi đăng xuất!", "Connection error while logging out!"));
-      setLoggingOut(false);
+      // Vẫn chuyển về trang đăng nhập để tránh kẹt phiên
+    } finally {
+      window.location.replace("/login");
     }
   };
 

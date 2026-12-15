@@ -12,6 +12,7 @@ export async function GET(request) {
     const documentTypeId = searchParams.get("documentTypeId");
     const publicationYear = searchParams.get("publicationYear");
     const visibility = searchParams.get("visibility");
+    const tag = (searchParams.get("tag") || "").trim();
     const sortBy = searchParams.get("sortBy") || "relevance";
 
     const page = Math.max(
@@ -59,6 +60,17 @@ export async function GET(request) {
     // Bộ lọc theo loại tài liệu
     if (documentTypeId) {
       where.DocumentTypeId = BigInt(documentTypeId);
+    }
+
+    // Bộ lọc theo Tag
+    if (tag) {
+      where.DocumentTag = {
+        some: {
+          Tag: {
+            TagName: { contains: tag, mode: "insensitive" },
+          },
+        },
+      };
     }
 
     // Bộ lọc theo năm xuất bản

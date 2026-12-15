@@ -16,25 +16,7 @@ import {
   calculateReciprocalRank,
 } from "@/lib/search/evaluation-metrics";
 import { applyReranker } from "@/lib/search/reranker";
-
-function getQueryVectorDemo(query) {
-  const q = (query || "").toLowerCase();
-  if (q.includes("rag") || q.includes("retrieval") || q.includes("ngữ nghĩa")) {
-    return [0.15, 0.92, 0.85, 0.1];
-  }
-  if (
-    q.includes("cây") ||
-    q.includes("thuật toán") ||
-    q.includes("sắp xếp") ||
-    q.includes("dsa")
-  ) {
-    return [0.95, 0.1, 0.05, 0.2];
-  }
-  if (q.includes("nơ-ron") || q.includes("học máy") || q.includes("ai")) {
-    return [0.25, 0.88, 0.15, 0.3];
-  }
-  return [0.5, 0.5, 0.5, 0.5];
-}
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
 export async function POST(request) {
   try {
@@ -60,6 +42,8 @@ export async function POST(request) {
         },
         Embedding: {
           select: {
+            ModelName: true,
+            Dimension: true,
             VectorData: true,
           },
         },
@@ -136,7 +120,7 @@ export async function POST(request) {
       const bm25Ids = bm25Ranked.map((item) => item.id);
 
       // 2.2. Vector Search
-      const queryVec = getQueryVectorDemo(query);
+      const queryVec = await generateQueryVectorForChunks(query, chunks);
       const vectorScored = chunks
         .filter((c) => c.Embedding && c.Embedding.length > 0)
         .map((c) => ({

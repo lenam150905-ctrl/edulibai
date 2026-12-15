@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 import DocumentProcessingModal from "@/components/DocumentProcessingModal";
+import DocumentAuthorsEditor from "@/components/DocumentAuthorsEditor";
 import ImportDocumentsModal from "@/components/ImportDocumentsModal";
 
 function AdminDocumentsContent() {
@@ -425,6 +426,19 @@ function AdminDocumentsContent() {
                   <p className="font-bold text-emerald-600">{viewingDoc.stats?.chunksCount || 0} chunks (Vector Embedding)</p>
                 </div>
               </div>
+
+              <DocumentAuthorsEditor
+                documentId={viewingDoc.documentId}
+                initialAuthors={viewingDoc.authors || []}
+                onSaved={(nextAuthors) => {
+                  setViewingDoc((prev) => (prev ? { ...prev, authors: nextAuthors } : null));
+                  setDocuments((prev) =>
+                    prev.map((d) =>
+                      d.documentId === viewingDoc.documentId ? { ...d, authors: nextAuthors } : d
+                    )
+                  );
+                }}
+              />
 
               <div>
                 <span className="font-semibold text-gray-600">Mô tả tóm tắt:</span>

@@ -64,6 +64,7 @@ function FormattedChatMessage({ content }) {
 }
 
 function UnifiedSearchContent({ basePath = "/admin" }) {
+  const showRagTab = basePath !== "/student";
   const toast = useToast();
   const searchParams = useSearchParams();
 
@@ -235,33 +236,37 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
             Hệ Thống Tra Cứu & Tìm Kiếm Đa Phương Thức (TC6 & TC7)
           </h1>
           <p className="text-xs text-gray-500">
-            Tìm kiếm Hybrid (BM25 + Vector RRF), phân hạng Top-K và trợ lý trí tuệ nhân tạo RAG
+            {showRagTab
+              ? "Tìm kiếm Hybrid (BM25 + Vector RRF), phân hạng Top-K và trợ lý trí tuệ nhân tạo RAG"
+              : "Tìm kiếm Hybrid (BM25 + Vector RRF) và phân hạng Top-K"}
           </p>
         </div>
 
         {/* TAB CHUYỂN ĐỔI: KẾT QUẢ TÌM KIẾM / HỎI ĐÁP AI RAG */}
-        <div className="flex items-center bg-gray-100 p-1 rounded-xl text-xs font-semibold">
-          <button
-            onClick={() => setActiveTab("results")}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === "results"
-                ? "bg-white text-gray-900 shadow-2xs"
-                : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            🔍 Danh Sách Kết Quả
-          </button>
-          <button
-            onClick={() => setActiveTab("rag")}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-              activeTab === "rag"
-                ? "bg-white text-[#FF9800] shadow-2xs font-bold"
-                : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            <span>🤖</span> Trợ Lý AI RAG
-          </button>
-        </div>
+        {showRagTab && (
+          <div className="flex items-center bg-gray-100 p-1 rounded-xl text-xs font-semibold">
+            <button
+              onClick={() => setActiveTab("results")}
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                activeTab === "results"
+                  ? "bg-white text-gray-900 shadow-2xs"
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              🔍 Danh Sách Kết Quả
+            </button>
+            <button
+              onClick={() => setActiveTab("rag")}
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === "rag"
+                  ? "bg-white text-[#FF9800] shadow-2xs font-bold"
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              <span>🤖</span> Trợ Lý AI RAG
+            </button>
+          </div>
+        )}
       </div>
 
       {/* THANH TÌM KIẾM CHÍNH & BỘ CHỌN THUẬT TOÁN */}
@@ -346,7 +351,7 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
       </div>
 
       {/* NỘI DUNG CHÍNH DỰA THEO TAB */}
-      {activeTab === "results" ? (
+      {!showRagTab || activeTab === "results" ? (
         /* DANH SÁCH KẾT QUẢ TÌM KIẾM (TC7) */
         <div className="space-y-4">
           <div className="flex justify-between items-center px-1">

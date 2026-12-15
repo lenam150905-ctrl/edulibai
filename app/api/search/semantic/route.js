@@ -9,22 +9,6 @@ import {
 } from "@/lib/search/vector-utils";
 import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
-// Hàm ánh xạ từ khóa demo sang query vector (khi chưa kết nối API embedding thật)
-function getQueryVectorDemo(query) {
-  const q = query.toLowerCase();
-  if (q.includes("rag") || q.includes("retrieval") || q.includes("ngữ nghĩa")) {
-    return [0.15, 0.92, 0.85, 0.1]; // Gần với chủ đề RAG
-  }
-  if (q.includes("cây") || q.includes("thuật toán") || q.includes("sắp xếp") || q.includes("dsa")) {
-    return [0.95, 0.1, 0.05, 0.2]; // Gần với cấu trúc dữ liệu
-  }
-  if (q.includes("nơ-ron") || q.includes("học máy") || q.includes("ai")) {
-    return [0.25, 0.88, 0.15, 0.3]; // Gần với AI / Machine Learning
-  }
-  // Mặc định vector cân bằng
-  return [0.5, 0.5, 0.5, 0.5];
-}
-
 export async function GET(request) {
   try {
     const user = await requireAuth();

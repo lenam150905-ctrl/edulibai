@@ -57,10 +57,19 @@ export default function TokenAutoRefresher() {
       doRefresh();
     }, 10 * 60 * 1000);
 
+    const handleAuthLogout = () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+    window.addEventListener("auth:logout", handleAuthLogout);
+
     return () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
+      window.removeEventListener("auth:logout", handleAuthLogout);
     };
   }, [router]);
 

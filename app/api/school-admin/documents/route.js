@@ -97,6 +97,17 @@ export async function GET(request) {
             },
           },
         },
+        DocumentAuthor: {
+          include: {
+            Author: { select: { AuthorId: true, FullName: true } },
+          },
+          orderBy: { AuthorOrder: "asc" },
+        },
+        DocumentTag: {
+          include: {
+            Tag: { select: { TagId: true, TagName: true } },
+          },
+        },
         _count: {
           select: {
             DocumentChunk: true,
@@ -116,6 +127,8 @@ export async function GET(request) {
         documentCode: doc.DocumentCode || "DOC" + doc.DocumentId.toString().padStart(6, "0"),
         title: doc.Title,
         description: doc.Description,
+        authors: doc.DocumentAuthor?.map((da) => da.Author.FullName) || [],
+        tags: doc.DocumentTag?.map((dt) => dt.Tag.TagName) || [],
         fileType: activeFile?.FileExtension?.toUpperCase() || "PDF",
         fileName: activeFile?.FileName || null,
         fileSize: activeFile?.FileSizeBytes ? Number(activeFile.FileSizeBytes) : 0,

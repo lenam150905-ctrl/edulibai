@@ -20,7 +20,7 @@ export default function PersonalPage() {
 
     try {
       const [favouritesRes, historyRes] = await Promise.all([
-        fetch("/api/student/favourites", { cache: "no-store" }),
+        fetch("/api/student/favorites", { cache: "no-store" }),
         fetch("/api/student/history/reading", { cache: "no-store" }),
       ]);
 
@@ -31,7 +31,7 @@ export default function PersonalPage() {
 
       if (!favouritesRes.ok || !favouritesData.success) {
         throw new Error(
-          favoritesData.message || "Không thể tải tài liệu yêu thích."
+          favouritesData.message || "Không thể tải tài liệu yêu thích."
         );
       }
 
