@@ -30,6 +30,7 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const query = (searchParams.get("q") || "").trim();
+    const mode = (searchParams.get("mode") || "hybrid").toLowerCase();
     const topK = Math.min(
       20,
       Math.max(1, Number.parseInt(searchParams.get("topK") || "5", 10) || 5)
@@ -93,41 +94,82 @@ export async function GET(request) {
     const bm25Ranked = calculateBM25(query, bm25Docs);
 
     // 3. Chấm điểm & Xếp hạng Vector Search
-    const queryVector = await generateQueryVectorForChunks(query, chunks);
-    const vectorScored = chunks
-      .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)
-      .map((chunk) => {
-        const chunkVector = bufferToFloatArray(chunk.Embedding[0].VectorData);
-        return {
-          id: chunk.ChunkId.toString(),
-          similarity: cosineSimilarity(queryVector, chunkVector),
-        };
-      })
-      .filter((item) => item.similarity > 0.1);
-    vectorScored.sort((a, b) => b.similarity - a.similarity);
+    let vectorScored = [];
+    if (mode !== "bm25") {
+      const queryVector = await generateQueryVectorForChunks(query, chunks);
+      vectorScored = chunks
+        .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)
+        .map((chunk) => {
+          const chunkVector = bufferToFloatArray(chunk.Embedding[0].VectorData);
+          return {
+            id: chunk.ChunkId.toString(),
+            similarity: cosineSimilarity(queryVector, chunkVector),
+          };
+        })
+        .filter((item) => item.similarity > 0.1);
+      vectorScored.sort((a, b) => b.similarity - a.similarity);
+    }
 
-    // 4. Hợp nhất thứ hạng bằng RRF (k = 60)
-    const rrfResults = calculateRRF(bm25Ranked, vectorScored, 60);
-
-    // 5. Kết hợp thông tin chi tiết và trả về Top-K
+    // 4. Chọn kết quả theo thuật toán yêu cầu
     const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
+    let finalData = [];
 
-    const finalData = rrfResults.slice(0, topK).map((item, idx) => {
-      const originalChunk = chunkMap.get(item.id);
-      return {
-        rank: idx + 1,
-        chunkId: item.id,
-        documentId: originalChunk.DocumentId.toString(),
-        documentCode: originalChunk.Document.DocumentCode,
-        documentTitle: originalChunk.Document.Title,
-        pageNumber: originalChunk.PageNumber,
-        chunkIndex: originalChunk.ChunkIndex,
-        content: originalChunk.Content,
-        rrfScore: item.rrfScore,
-        bm25Rank: item.bm25Rank,
-        vectorRank: item.vectorRank,
-      };
-    });
+    if (mode === "bm25") {
+      finalData = bm25Ranked.slice(0, topK).map((item, idx) => {
+        const originalChunk = chunkMap.get(item.id);
+        return {
+          rank: idx + 1,
+          chunkId: item.id,
+          documentId: originalChunk.DocumentId.toString(),
+          documentCode: originalChunk.Document.DocumentCode,
+          title: originalChunk.Document.Title,
+          documentTitle: originalChunk.Document.Title,
+          pageNumber: originalChunk.PageNumber,
+          chunkIndex: originalChunk.ChunkIndex,
+          content: originalChunk.Content,
+          score: Number((item.score || 0).toFixed(4)),
+          bm25Rank: idx + 1,
+        };
+      });
+    } else if (mode === "vector") {
+      finalData = vectorScored.slice(0, topK).map((item, idx) => {
+        const originalChunk = chunkMap.get(item.id);
+        return {
+          rank: idx + 1,
+          chunkId: item.id,
+          documentId: originalChunk.DocumentId.toString(),
+          documentCode: originalChunk.Document.DocumentCode,
+          title: originalChunk.Document.Title,
+          documentTitle: originalChunk.Document.Title,
+          pageNumber: originalChunk.PageNumber,
+          chunkIndex: originalChunk.ChunkIndex,
+          content: originalChunk.Content,
+          score: Number((item.similarity || 0).toFixed(4)),
+          vectorRank: idx + 1,
+        };
+      });
+    } else {
+      // Hợp nhất thứ hạng bằng RRF (k = 60)
+      const rrfResults = calculateRRF(bm25Ranked, vectorScored, 60);
+      finalData = rrfResults.slice(0, topK).map((item, idx) => {
+        const originalChunk = chunkMap.get(item.id);
+        return {
+          rank: idx + 1,
+          chunkId: item.id,
+          documentId: originalChunk.DocumentId.toString(),
+          documentCode: originalChunk.Document.DocumentCode,
+          title: originalChunk.Document.Title,
+          documentTitle: originalChunk.Document.Title,
+          pageNumber: originalChunk.PageNumber,
+          chunkIndex: originalChunk.ChunkIndex,
+          content: originalChunk.Content,
+          score: Number((item.rrfScore || 0).toFixed(4)),
+          rrfScore: item.rrfScore,
+          bm25Rank: item.bm25Rank,
+          vectorRank: item.vectorRank,
+        };
+      });
+    }
 
     return NextResponse.json({
       success: true,

@@ -121,18 +121,21 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
 
       if (json.success) {
         if (mode === "fulltext") {
-          // Normalize full-text results to match UI
+          // Normalize full-text results to match UI (hỗ trợ cả PascalCase từ /api/search và camelCase)
           const normalized = (json.data || []).map((doc, idx) => ({
-            chunkId: doc.documentId,
+            chunkId: doc.DocumentId || doc.documentId,
             rank: idx + 1,
             score: (1 - idx * 0.08).toFixed(2),
-            documentId: doc.documentId,
-            documentCode: doc.documentCode,
-            title: doc.title,
-            content: doc.description || "Nội dung tài liệu học tập trong hệ thống...",
+            documentId: doc.DocumentId || doc.documentId,
+            documentCode: doc.DocumentCode || doc.documentCode,
+            title: doc.Title || doc.title,
+            content:
+              doc.Description ||
+              doc.description ||
+              "Nội dung tài liệu học tập trong hệ thống...",
             pageNumber: 1,
-            fileType: doc.documentType?.typeCode || "PDF",
-            school: doc.school || null,
+            fileType: doc.DocumentType?.TypeCode || doc.documentType?.typeCode || "PDF",
+            school: doc.School || doc.school || null,
           }));
           setResults(normalized);
         } else {
@@ -394,7 +397,7 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
                         {item.documentCode || item.document?.documentCode || "DOC"}
                       </span>
                       <h3 className="text-sm font-bold text-gray-900 line-clamp-1">
-                        {item.title || item.document?.title || "Tài liệu học tập"}
+                        {item.title || item.documentTitle || item.document?.title || "Tài liệu học tập"}
                       </h3>
                     </div>
 
@@ -405,7 +408,7 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
                         </span>
                       )}
                       <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md">
-                        Score: {item.score !== undefined ? item.score : "1.00"}
+                        Score: {item.score !== undefined ? item.score : item.rrfScore !== undefined ? Number(item.rrfScore).toFixed(4) : "1.00"}
                       </span>
                     </div>
                   </div>
@@ -433,7 +436,7 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
                       <button
                         onClick={() => {
                           setActiveTab("rag");
-                          setAiQuestion(`Tóm tắt nội dung tài liệu "${item.title || item.document?.title || "này"}"`);
+                          setAiQuestion(`Tóm tắt nội dung tài liệu "${item.title || item.documentTitle || item.document?.title || "này"}"`);
                         }}
                         className="text-xs font-semibold text-[#FF9800] hover:text-[#F57C00] transition cursor-pointer flex items-center gap-1"
                       >
@@ -569,7 +572,7 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
                   {selectedDoc.documentCode || "DOC"}
                 </span>
                 <h3 className="text-base font-bold text-gray-900 mt-1">
-                  {selectedDoc.title || "Chi Tiết Đoạn Khớp"}
+                  {selectedDoc.title || selectedDoc.documentTitle || "Chi Tiết Đoạn Khớp"}
                 </h3>
               </div>
               <button

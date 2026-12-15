@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 
 export async function GET(request) {
   try {
@@ -34,7 +34,7 @@ export async function GET(request) {
       );
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // Xây dựng mệnh đề WHERE linh hoạt
     const where = {
@@ -44,10 +44,15 @@ export async function GET(request) {
 
     // Điều kiện tìm kiếm từ khóa
     if (query) {
-      where.OR = [
-        { Title: { contains: query } },
-        { Description: { contains: query } },
-        { Publisher: { contains: query } },
+      where.AND = [
+        {
+          OR: [
+            { Title: { contains: query, mode: "insensitive" } },
+            { DocumentCode: { contains: query, mode: "insensitive" } },
+            { Description: { contains: query, mode: "insensitive" } },
+            { Publisher: { contains: query, mode: "insensitive" } },
+          ],
+        },
       ];
     }
 

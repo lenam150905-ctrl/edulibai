@@ -72,10 +72,10 @@ export async function GET(request) {
 
     if (search) {
       whereCondition.OR = [
-        { Title: { contains: search } },
-        { DocumentCode: { contains: search } },
-        { Description: { contains: search } },
-        { Publisher: { contains: search } },
+        { Title: { contains: search, mode: "insensitive" } },
+        { DocumentCode: { contains: search, mode: "insensitive" } },
+        { Description: { contains: search, mode: "insensitive" } },
+        { Publisher: { contains: search, mode: "insensitive" } },
       ];
     }
 

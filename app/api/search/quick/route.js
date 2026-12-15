@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 
 /**
  * GET: Tìm kiếm nhanh (Live Search) cho Header
@@ -23,8 +24,9 @@ export async function GET(request) {
     const roles = user.roles || [];
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
     const isSchoolAdmin = roles.includes("SCHOOL_ADMIN");
+    const canSearchUsers = isSuperAdmin || isSchoolAdmin;
 
-    // Lọc theo trường: Nếu School Admin thì bắt buộc theo trường mình, nếu Super Admin thì theo combobox
+    // Lọc theo trường: Nếu không phải Super Admin thì bắt buộc theo trường mình
     const effectiveSchoolId = !isSuperAdmin
       ? user.schoolId
       : requestedSchoolId && requestedSchoolId !== "all"
@@ -32,15 +34,19 @@ export async function GET(request) {
       : null;
 
     const schoolFilter = effectiveSchoolId ? { SchoolId: BigInt(effectiveSchoolId) } : {};
+    const documentAccessFilter = isSuperAdmin
+      ? schoolFilter
+      : buildDocumentAccessFilter(user);
 
-    // 1. Tìm tài liệu
+    // 1. Tìm tài liệu (đang hoạt động, trong phạm vi truy cập của user)
     const documentsPromise = prisma.document.findMany({
       where: {
-        ...schoolFilter,
+        ...documentAccessFilter,
+        Status: "ACTIVE",
         OR: [
-          { Title: { contains: query } },
-          { DocumentCode: { contains: query } },
-          { Description: { contains: query } },
+          { Title: { contains: query, mode: "insensitive" } },
+          { DocumentCode: { contains: query, mode: "insensitive" } },
+          { Description: { contains: query, mode: "insensitive" } },
         ],
       },
       select: {
@@ -56,38 +62,40 @@ export async function GET(request) {
       take: 5,
     });
 
-    // 2. Tìm người dùng
-    const usersPromise = prisma.user.findMany({
-      where: {
-        ...schoolFilter,
-        OR: [
-          { Username: { contains: query } },
-          { FullName: { contains: query } },
-          { Email: { contains: query } },
-          { UserCode: { contains: query } },
-        ],
-      },
-      select: {
-        UserId: true,
-        UserCode: true,
-        Username: true,
-        FullName: true,
-        Email: true,
-        School: {
-          select: { SchoolName: true },
-        },
-      },
-      take: 5,
-    });
+    // 2. Tìm người dùng (Chỉ Admin hệ thống / Admin trường mới tìm tài khoản)
+    const usersPromise = canSearchUsers
+      ? prisma.user.findMany({
+          where: {
+            ...schoolFilter,
+            OR: [
+              { Username: { contains: query, mode: "insensitive" } },
+              { FullName: { contains: query, mode: "insensitive" } },
+              { Email: { contains: query, mode: "insensitive" } },
+              { UserCode: { contains: query, mode: "insensitive" } },
+            ],
+          },
+          select: {
+            UserId: true,
+            UserCode: true,
+            Username: true,
+            FullName: true,
+            Email: true,
+            School: {
+              select: { SchoolName: true },
+            },
+          },
+          take: 5,
+        })
+      : Promise.resolve([]);
 
     // 3. Tìm trường học (Chỉ Super Admin mới xem được mục này)
     const schoolsPromise = isSuperAdmin
       ? prisma.school.findMany({
           where: {
             OR: [
-              { SchoolName: { contains: query } },
-              { SchoolCode: { contains: query } },
-              { Email: { contains: query } },
+              { SchoolName: { contains: query, mode: "insensitive" } },
+              { SchoolCode: { contains: query, mode: "insensitive" } },
+              { Email: { contains: query, mode: "insensitive" } },
             ],
           },
           select: {
@@ -131,7 +139,7 @@ export async function GET(request) {
       },
     });
   } catch (error) {
-    if (error.message === "UNAUTHORIZED") {
+    if (error.message === "UNAUTHORIZED" || error.message === "SCHOOL_REQUIRED") {
       return NextResponse.json(
         { success: false, message: "Yêu cầu đăng nhập." },
         { status: 401 }

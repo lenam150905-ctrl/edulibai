@@ -71,7 +71,11 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
         </span>
         <input
           type="text"
-          placeholder="Tìm kiếm tài liệu, người dùng, mã trường... (Enter)"
+          placeholder={
+            basePath === "/admin" || basePath === "/school-admin"
+              ? "Tìm kiếm tài liệu, người dùng, mã trường... (Enter)"
+              : "Tìm kiếm tài liệu, học liệu... (Enter)"
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
@@ -142,7 +146,11 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
                     key={u.id}
                     onClick={() => {
                       setOpen(false);
-                      router.push(`${basePath}/users?search=${encodeURIComponent(u.username)}`);
+                      if (basePath === "/admin" || basePath === "/school-admin") {
+                        router.push(`${basePath}/users?search=${encodeURIComponent(u.username)}`);
+                      } else {
+                        router.push(`${basePath}/search?q=${encodeURIComponent(u.fullName || u.username)}`);
+                      }
                     }}
                     className="p-2 hover:bg-blue-50/50 rounded-xl cursor-pointer flex items-center justify-between transition"
                   >
