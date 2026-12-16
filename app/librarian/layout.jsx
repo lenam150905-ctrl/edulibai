@@ -84,7 +84,7 @@ function LibrarianLayoutContent({ children }) {
           borderColor: colors.border,
         }}
       >
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={toggleSidebar}

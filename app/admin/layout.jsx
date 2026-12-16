@@ -146,7 +146,7 @@ function AdminLayoutContent({ children }) {
           borderColor: colors.border,
         }}
       >
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={toggleSidebar}
@@ -175,7 +175,7 @@ function AdminLayoutContent({ children }) {
         <div className="flex items-center gap-1 sm:gap-3 shrink-0">
           {/* COMBOBOX CHỌN TRƯỜNG */}
           <div
-            className="hidden sm:flex items-center border rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition"
+            className="hidden lg:flex items-center border rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition"
             style={{
               backgroundColor: colors.control,
               borderColor: colors.border,
@@ -287,9 +287,9 @@ function AdminLayoutContent({ children }) {
               </button>
             </div>
 
-            {/* Bộ lọc trường trên mobile */}
+            {/* Bộ lọc trường trên mobile & tablet */}
             <div
-              className="sm:hidden flex items-center border rounded-xl px-2.5 py-2 text-xs font-medium"
+              className="lg:hidden flex items-center border rounded-xl px-2.5 py-2 text-xs font-medium"
               style={{
                 backgroundColor: colors.control,
                 borderColor: colors.border,
