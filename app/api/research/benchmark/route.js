@@ -164,8 +164,13 @@ export async function POST(request) {
 
     const K = 5;
 
-    // 2. Chạy thực nghiệm cho từng query
-    for (const testCase of testCases) {
+    // 2. Tạo query vectors song song & chạy thực nghiệm cho từng query
+    const queryVectors = await Promise.all(
+      testCases.map((tc) => generateQueryVectorForChunks(tc.query, chunks))
+    );
+
+    for (let tIdx = 0; tIdx < testCases.length; tIdx++) {
+      const testCase = testCases[tIdx];
       const { query, relevantChunkIds, queryId } = testCase;
 
       // 2.1. BM25
@@ -173,7 +178,7 @@ export async function POST(request) {
       const bm25Ids = bm25Ranked.map((item) => item.id);
 
       // 2.2. Vector Search
-      const queryVec = await generateQueryVectorForChunks(query, chunks);
+      const queryVec = queryVectors[tIdx];
       const vectorScored = chunks
         .filter((c) => c.Embedding && c.Embedding.length > 0)
         .map((c) => ({
