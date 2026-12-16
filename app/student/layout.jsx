@@ -153,7 +153,7 @@ function StudentLayoutContent({ children }) {
           borderColor: colors.border,
         }}
       >
-        <div className="flex min-h-16 lg:min-h-[80px] w-full items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-2.5">
+        <div className="flex min-h-16 lg:min-h-[80px] w-full items-center justify-between gap-1.5 sm:gap-4 px-2.5 sm:px-5 py-2.5">
           {/* NÚT TOGGLE NAVBAR & LOGO */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             <button
@@ -201,7 +201,7 @@ function StudentLayoutContent({ children }) {
           </div>
 
           {/* NHÓM ĐIỀU KHIỂN */}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             {/* CHẾ ĐỘ SÁNG / TỐI */}
             <button
               type="button"
@@ -209,7 +209,7 @@ function StudentLayoutContent({ children }) {
               aria-pressed={isDark}
               title={t("Chuyển chế độ sáng tối", "Toggle light/dark mode")}
               style={controlStyle}
-              className="inline-flex h-9 sm:h-11 shrink-0 items-center gap-2 rounded-xl border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer"
+              className="inline-flex h-8 sm:h-11 shrink-0 items-center gap-2 rounded-xl border px-2 sm:px-3 text-xs sm:text-sm font-semibold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer"
             >
               <span aria-hidden="true">{isDark ? "☀️" : "🌙"}</span>
               <span className="hidden xl:inline whitespace-nowrap">
@@ -229,9 +229,9 @@ function StudentLayoutContent({ children }) {
                 backgroundColor: isDark ? "#172554" : "#eff6ff",
                 borderColor: isDark ? "#1e40af" : "#bfdbfe",
               }}
-              className="inline-flex h-9 sm:h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl border px-2.5 sm:px-3 text-xs sm:text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer"
+              className="inline-flex h-8 sm:h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl border px-2 sm:px-3 text-xs sm:text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer"
             >
-              <span aria-hidden="true">🌐</span>
+              <span aria-hidden="true" className="hidden sm:inline">🌐</span>
               <span className="hidden xl:inline whitespace-nowrap">
                 {language === "vi" ? "Tiếng Việt" : "English"}
               </span>
@@ -291,7 +291,7 @@ function StudentLayoutContent({ children }) {
               onClick={() => setShowProfileModal(true)}
               title={t("Hồ sơ sinh viên", "Student profile")}
               style={{ color: colors.text }}
-              className="flex h-9 sm:h-11 shrink-0 items-center gap-2 rounded-xl border border-transparent px-1.5 sm:px-2 text-left transition-colors hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-blue-500 cursor-pointer"
+              className="flex h-8 sm:h-11 shrink-0 items-center gap-2 rounded-xl border border-transparent px-1 sm:px-2 text-left transition-colors hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-blue-500 cursor-pointer"
             >
               <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white">
                 {avatarText}
@@ -329,7 +329,7 @@ function StudentLayoutContent({ children }) {
                   backgroundColor: isDark ? "#450a0a" : "#fef2f2",
                   borderColor: isDark ? "#991b1b" : "#fecaca",
                 }}
-                className="inline-flex h-9 sm:h-11 sm:min-w-[104px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 sm:px-4 text-xs sm:text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                className="inline-flex h-8 sm:h-11 sm:min-w-[104px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 sm:px-4 text-xs sm:text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 <span aria-hidden="true">🚪</span>
                 <span className="hidden sm:inline">

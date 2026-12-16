@@ -123,7 +123,6 @@ html.dark textarea {
 
 .school-tooltip-wrapper {
   position: relative;
-  display: inline-flex;
   flex-shrink: 0;
   z-index: 99999;
 }

@@ -14,13 +14,13 @@ export default function EduLibLogo({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-2.5 group select-none transition shrink-0 ${className}`}
+      className={`flex items-center gap-1.5 sm:gap-2.5 group select-none transition shrink-0 ${className}`}
       title="EduLib AI"
     >
       {/* 3D ISOMETRIC BOOK LOGO ICON */}
       <div
         className={`${
-          isSmall ? "w-8 h-8" : "w-10 h-10"
+          isSmall ? "w-8 h-8" : "w-8 h-8 sm:w-10 sm:h-10"
         } rounded-xl bg-gradient-to-br from-[#FF9800] via-[#F57C00] to-[#E65100] flex items-center justify-center p-1.5 shadow-sm group-hover:shadow transition shrink-0`}
       >
         <svg viewBox="0 0 48 48" fill="none" className="w-full h-full" aria-hidden="true">
@@ -36,7 +36,7 @@ export default function EduLibLogo({
       <div className="leading-tight min-w-0">
         <span
           className={`font-black tracking-tight whitespace-nowrap ${
-            isSmall ? "text-base" : "text-lg"
+            isSmall ? "text-base" : "text-sm sm:text-lg"
           }`}
         >
           EduLib <span className="text-[#FF9800]">AI</span>

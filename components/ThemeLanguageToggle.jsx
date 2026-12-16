@@ -142,12 +142,12 @@ export default function ThemeLanguageToggle({ compact = false }) {
   const { isDark, toggleTheme, language, toggleLanguage, t } = useThemeLanguage();
 
   return (
-    <div className="flex items-center gap-1.5 shrink-0">
+    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
       {/* Nút chuyển chế độ Sáng / Tối */}
       <button
         type="button"
         onClick={toggleTheme}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
+        className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
           isDark
             ? "bg-slate-800 text-amber-300 border-slate-700 hover:bg-slate-700 hover:border-amber-400"
             : "bg-white text-gray-700 border-gray-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300"
@@ -167,7 +167,7 @@ export default function ThemeLanguageToggle({ compact = false }) {
       <button
         type="button"
         onClick={toggleLanguage}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs ${
+        className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs ${
           isDark
             ? "bg-slate-800 text-blue-300 border-slate-700 hover:bg-slate-700 hover:border-blue-400"
             : "bg-white text-blue-700 border-gray-200 hover:bg-blue-50 hover:border-blue-300"

@@ -83,7 +83,7 @@ function SchoolAdminLayoutContent({ children }) {
 
       {/* TOP NAVBAR HEADER */}
       <header
-        className="min-h-16 py-2 border-b flex items-center justify-between px-3 sm:px-4 lg:px-6 sticky top-0 z-40 gap-2 sm:gap-3 lg:gap-4 transition-colors"
+        className="min-h-16 py-2 border-b flex items-center justify-between px-2.5 sm:px-4 lg:px-6 sticky top-0 z-40 gap-1.5 sm:gap-3 lg:gap-4 transition-colors"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,
@@ -119,7 +119,7 @@ function SchoolAdminLayoutContent({ children }) {
         />
 
         {/* RIGHT CONTROLS: BADGE TRƯỜNG, ĐỔI SÁNG/TỐI/NGÔN NGỮ, CHUÔNG THÔNG BÁO, USER PROFILE & NÚT ĐĂNG XUẤT */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
           {/* BADGE TÊN TRƯỜNG TRỰC THUỘC */}
           <div
             className="hidden xl:flex items-center gap-2 border rounded-xl px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors"
@@ -153,7 +153,7 @@ function SchoolAdminLayoutContent({ children }) {
           {/* USER PROFILE AVATAR CÓ MODAL ĐỔI MẬT KHẨU / HỒ SƠ */}
           <button
             onClick={() => setShowProfileModal(true)}
-            className="flex items-center gap-2 pl-2 border-l hover:opacity-80 transition cursor-pointer text-left"
+            className="flex items-center gap-2 pl-1.5 sm:pl-2 border-l hover:opacity-80 transition cursor-pointer text-left"
             style={{ borderColor: colors.border }}
             title={t("Nhấn để xem thông tin cá nhân & Đổi mật khẩu", "Click to view profile & change password")}
           >
@@ -174,7 +174,7 @@ function SchoolAdminLayoutContent({ children }) {
           <button
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex items-center gap-1.5 px-3 py-1.5 ml-1 text-xs font-semibold rounded-xl transition duration-150 disabled:opacity-50 shadow-2xs cursor-pointer border"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 ml-0.5 sm:ml-1 text-xs font-semibold rounded-xl transition duration-150 disabled:opacity-50 shadow-2xs cursor-pointer border"
             style={{
               color: isDark ? "#fca5a5" : "#be123c",
               backgroundColor: isDark ? "#450a0a" : "#fff1f2",
