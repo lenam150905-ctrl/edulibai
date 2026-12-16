@@ -200,6 +200,7 @@ export async function GET(request) {
 
 // 2. POST: Tải lên tài liệu mới (Hỗ trợ file PDF thật + Tự động băm Chunk cho AI RAG)
 export async function POST(request) {
+  let savedFilePath = null;
   try {
     const currentUser = await requireAuth();
     const roles = currentUser?.roles || (currentUser?.role ? [currentUser.role] : []);
@@ -352,6 +353,7 @@ export async function POST(request) {
 
       // Ghi file vào ổ đĩa máy chủ
       fs.writeFileSync(filePath, fileBuffer);
+      savedFilePath = filePath;
 
       // Tính checksum MD5
       const checksum = crypto.createHash("md5").update(fileBuffer).digest("hex");
@@ -402,6 +404,16 @@ export async function POST(request) {
         }));
       } catch (err) {
         console.warn("Không thể trích xuất text từ PDF:", err.message);
+        try {
+          if (savedFilePath && fs.existsSync(savedFilePath)) fs.unlinkSync(savedFilePath);
+        } catch {}
+        return NextResponse.json(
+          {
+            success: false,
+            message: "File PDF không hợp lệ hoặc bị hỏng, không thể đọc nội dung.",
+          },
+          { status: 400 }
+        );
       }
     }
 
@@ -536,6 +548,9 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
+    try {
+      if (savedFilePath && fs.existsSync(savedFilePath)) fs.unlinkSync(savedFilePath);
+    } catch {}
     if (error.message === "UNAUTHORIZED") {
       return NextResponse.json(
         { success: false, message: "Yêu cầu đăng nhập." },

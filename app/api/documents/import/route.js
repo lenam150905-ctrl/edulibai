@@ -6,6 +6,7 @@ import * as XLSX from "xlsx";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { processDocumentsQueue } from "@/lib/rag/document-processor";
+import { extractTextFromPDF } from "@/lib/rag/pdf-chunker";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
 import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
@@ -290,8 +291,21 @@ export async function POST(request) {
       if (pdfFileName) {
         const matchedPdf = pdfMap.get(pdfFileName.toLowerCase());
         if (matchedPdf) {
-          matchedPdfCount++;
           const pdfBuffer = Buffer.from(await matchedPdf.arrayBuffer());
+
+          try {
+            const { text } = await extractTextFromPDF(pdfBuffer);
+            const pdfModeration = moderateDocumentInput({ extractedText: text });
+            if (!pdfModeration.allowed) {
+              skippedRecords.push(`Dòng ${rowIndex}: Vi phạm kiểm duyệt nội dung PDF - ${pdfModeration.reason}`);
+              continue;
+            }
+          } catch {
+            skippedRecords.push(`Dòng ${rowIndex}: File PDF "${pdfFileName}" không hợp lệ hoặc bị hỏng.`);
+            continue;
+          }
+
+          matchedPdfCount++;
           if (!fs.existsSync(uploadDir)) {
             fs.mkdirSync(uploadDir, { recursive: true });
           }
@@ -392,8 +406,44 @@ export async function POST(request) {
 
     // Nếu số lượng ít (<= 3 cuốn) thì xử lý xong luôn; nhiều hơn thì đẩy chạy nền tránh timeout
     const isInline = createdDocIds.length <= 3;
+    let successCount = preparedDocs.length;
     if (isInline) {
-      await processDocumentsQueue(createdDocIds);
+      const queueResults = await processDocumentsQueue(createdDocIds);
+      const failedItems = queueResults.filter((r) => !r.success);
+      if (failedItems.length > 0) {
+        const failedIds = failedItems.map((f) => BigInt(f.documentId));
+        const failedFiles = await prisma.documentFile.findMany({
+          where: { DocumentId: { in: failedIds } },
+          select: { StorageKey: true },
+        });
+        for (const f of failedFiles) {
+          try {
+            const rel = String(f.StorageKey || "").replace(/^\/+/, "");
+            const fullPath = path.join(process.cwd(), "public", rel);
+            if (rel && fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+          } catch {}
+        }
+        await prisma.$transaction(async (tx) => {
+          await tx.documentProcessing.deleteMany({ where: { DocumentId: { in: failedIds } } });
+          await tx.documentChunk.deleteMany({ where: { DocumentId: { in: failedIds } } });
+          await tx.documentFile.deleteMany({ where: { DocumentId: { in: failedIds } } });
+          await tx.document.deleteMany({ where: { DocumentId: { in: failedIds } } });
+        });
+        for (const f of failedItems) {
+          skippedRecords.push(`Tài liệu ID ${f.documentId} xử lý lỗi và đã được gỡ khỏi thư viện: ${f.error}`);
+        }
+        successCount = Math.max(0, preparedDocs.length - failedItems.length);
+        if (successCount === 0) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: "Tất cả học liệu đều gặp lỗi khi xử lý nên chưa được lưu vào thư viện.",
+              errors: skippedRecords,
+            },
+            { status: 400 }
+          );
+        }
+      }
     } else {
       void processDocumentsQueue(createdDocIds).catch((err) =>
         console.error("Lỗi xử lý nền batch import:", err)
