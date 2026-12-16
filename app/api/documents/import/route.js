@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { processDocumentsQueue } from "@/lib/rag/document-processor";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
+import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
 /**
  * Lấy số thứ tự DocumentCode lớn nhất hiện có trong CSDL
@@ -272,6 +273,17 @@ export async function POST(request) {
       )
         .toString()
         .trim();
+
+      const rowModeration = moderateDocumentInput({
+        title,
+        description,
+        publisher,
+        fileName: pdfFileName,
+      });
+      if (!rowModeration.allowed) {
+        skippedRecords.push(`Dòng ${rowIndex}: Vi phạm kiểm duyệt - ${rowModeration.reason}`);
+        continue;
+      }
 
       let fileRecordData = null;
 

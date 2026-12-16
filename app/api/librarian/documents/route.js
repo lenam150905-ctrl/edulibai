@@ -8,6 +8,7 @@ import { extractTextFromPDF, cleanExtractedText, chunkText } from "@/lib/rag/pdf
 import { notifyDocumentChange } from "@/lib/notifications/notify";
 import { parseAuthorNames, syncDocumentAuthors } from "@/lib/documents/author-helpers";
 import { parseTagNames, syncDocumentTags } from "@/lib/documents/tag-helpers";
+import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
 // Hàm hỗ trợ tự động sinh mã tài liệu (VD: DO000004)
 async function generateNextDocumentCode() {
@@ -307,6 +308,27 @@ export async function POST(request) {
       );
     }
 
+    // KIỂM DUYỆT NỘI DUNG & BẢN QUYỀN TRƯỚC KHI LƯU FILE
+    const metaModeration = moderateDocumentInput({
+      title,
+      description,
+      publisher,
+      authors: bodyData.authors,
+      tags: bodyData.tags,
+      fileName: uploadedFile?.name || "",
+    });
+    if (!metaModeration.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          moderationBlocked: true,
+          category: metaModeration.category,
+          message: metaModeration.reason,
+        },
+        { status: 400 }
+      );
+    }
+
     const nextCode = await generateNextDocumentCode();
 
     let fileRecordData = null;
@@ -349,6 +371,25 @@ export async function POST(request) {
       try {
         const { text, numPages } = await extractTextFromPDF(fileBuffer);
         detectedPageCount = numPages || detectedPageCount;
+
+        // Kiểm duyệt nội dung văn bản trích xuất từ PDF (phát hiện sách lậu / ngôn từ phản cảm)
+        const contentModeration = moderateDocumentInput({
+          extractedText: text,
+        });
+        if (!contentModeration.allowed) {
+          try {
+            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+          } catch {}
+          return NextResponse.json(
+            {
+              success: false,
+              moderationBlocked: true,
+              category: contentModeration.category,
+              message: contentModeration.reason,
+            },
+            { status: 400 }
+          );
+        }
 
         const cleaned = cleanExtractedText(text);
         const generatedChunks = chunkText(cleaned, 1000, 150);

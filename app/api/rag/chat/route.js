@@ -11,6 +11,7 @@ import {
 import { filterChunksForRAG } from "@/lib/rag/rag-access";
 import { generateRAGAnswer, isSmallTalk } from "@/lib/rag/llm-client";
 import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
+import { moderateChatPrompt } from "@/lib/moderation/content-guard";
 
 export async function POST(request) {
   try {
@@ -22,6 +23,20 @@ export async function POST(request) {
     if (!query) {
       return NextResponse.json(
         { success: false, message: "Câu hỏi không được để trống." },
+        { status: 400 }
+      );
+    }
+
+    // Kiểm duyệt nguyên tắc cộng đồng trước khi truy xuất & gọi LLM
+    const moderationResult = moderateChatPrompt(query);
+    if (!moderationResult.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          moderationBlocked: true,
+          category: moderationResult.category,
+          message: moderationResult.reason,
+        },
         { status: 400 }
       );
     }
