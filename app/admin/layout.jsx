@@ -10,6 +10,7 @@ import UserProfileModal from "@/components/UserProfileModal";
 import EduLibLogo from "@/components/EduLibLogo";
 import TokenAutoRefresher from "@/components/TokenAutoRefresher";
 import ThemeLanguageToggle, { useThemeLanguage } from "@/components/ThemeLanguageToggle";
+import { useResponsiveSidebar } from "@/components/useResponsiveSidebar";
 
 function AdminLayoutContent({ children }) {
   const pathname = usePathname();
@@ -23,6 +24,7 @@ function AdminLayoutContent({ children }) {
   const [selectedSchool, setSelectedSchool] = useState(searchParams.get("schoolId") || "all");
   const [loggingOut, setLoggingOut] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const { mobileOpen, desktopOpen, toggleSidebar, closeMobile } = useResponsiveSidebar(pathname);
 
   // 1. Tải thông tin người dùng đang đăng nhập từ /api/auth/me
   const fetchMe = () => {
@@ -137,24 +139,43 @@ function AdminLayoutContent({ children }) {
 
       {/* TOP NAVBAR HEADER */}
       <header
-        className="min-h-16 py-2 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 gap-3 lg:gap-4 transition-colors"
+        className="min-h-16 py-2 border-b flex items-center justify-between px-3 sm:px-4 lg:px-6 sticky top-0 z-40 gap-2 sm:gap-3 lg:gap-4 transition-colors"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,
           borderColor: colors.border,
         }}
       >
-        {/* LOGO CHÍNH THỨC */}
-        <EduLibLogo href="/admin" subtitle={t("Hệ Thống Quản Trị Cấp Cao", "Super Admin Panel")} />
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={t("Bật/tắt thanh điều hướng", "Toggle navigation")}
+            title={t("Bật/tắt thanh điều hướng", "Toggle navigation")}
+            className="p-2 rounded-xl border transition cursor-pointer shrink-0 hover:opacity-80"
+            style={{
+              backgroundColor: colors.control,
+              borderColor: colors.border,
+              color: colors.text,
+            }}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          {/* LOGO CHÍNH THỨC */}
+          <EduLibLogo href="/admin" subtitle={t("Hệ Thống Quản Trị Cấp Cao", "Super Admin Panel")} />
+        </div>
 
         {/* THANH TÌM KIẾM THỜI GIAN THỰC CÓ LIVE PREVIEW */}
         <HeaderSearchBar basePath="/admin" selectedSchool={selectedSchool} />
 
         {/* RIGHT CONTROLS: COMBOBOX CHỌN TRƯỜNG & CHUYỂN SÁNG/TỐI/NGÔN NGỮ & PROFILE & NÚT ĐĂNG XUẤT */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* COMBOBOX CHỌN TRƯỜNG */}
           <div
-            className="flex items-center border rounded-xl px-3 py-1.5 text-xs font-medium transition"
+            className="hidden sm:flex items-center border rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition"
             style={{
               backgroundColor: colors.control,
               borderColor: colors.border,
@@ -227,22 +248,72 @@ function AdminLayoutContent({ children }) {
       </header>
 
       {/* BODY WITH SIDEBAR */}
-      <div className="flex flex-1">
-        {/* SIDEBAR TRÁI - ĐÃ LOẠI BỎ LOGO THỪA */}
+      <div className="flex flex-1 relative">
+        {/* BACKDROP MOBILE */}
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+            onClick={closeMobile}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* SIDEBAR TRÁI - CÓ THỂ TẮT/BẬT CHO MỌI THIẾT BỊ */}
         <aside
-          className="w-64 border-r flex flex-col justify-between py-5 px-4 shrink-0 transition-colors"
+          className={`fixed inset-y-0 left-0 z-50 w-64 border-r flex flex-col justify-between py-5 px-4 shrink-0 transition-transform duration-200 overflow-y-auto lg:static lg:z-auto ${
+            mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          } ${desktopOpen ? "lg:flex" : "lg:hidden"}`}
           style={{
             backgroundColor: colors.surface,
             borderColor: colors.border,
           }}
         >
           <div className="space-y-4">
-            <div
-              className="px-3 text-[11px] font-bold uppercase tracking-wider"
-              style={{ color: colors.muted }}
-            >
-              {t("Bảng điều khiển Super Admin", "Super Admin Navigation")}
+            <div className="flex items-center justify-between px-3">
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: colors.muted }}
+              >
+                {t("Bảng điều khiển Super Admin", "Super Admin Navigation")}
+              </div>
+              <button
+                type="button"
+                onClick={closeMobile}
+                className="lg:hidden p-1 rounded-lg text-xs font-bold cursor-pointer"
+                style={{ color: colors.muted }}
+                aria-label={t("Đóng menu", "Close menu")}
+              >
+                ✕
+              </button>
             </div>
+
+            {/* Bộ lọc trường trên mobile */}
+            <div
+              className="sm:hidden flex items-center border rounded-xl px-2.5 py-2 text-xs font-medium"
+              style={{
+                backgroundColor: colors.control,
+                borderColor: colors.border,
+                color: colors.text,
+              }}
+            >
+              <span className="mr-2">🏛️</span>
+              <select
+                value={selectedSchool}
+                onChange={(e) => handleSchoolChange(e.target.value)}
+                className="bg-transparent border-none outline-none cursor-pointer w-full text-xs font-semibold truncate"
+                style={{ color: colors.text, backgroundColor: colors.surface }}
+              >
+                <option value="all" style={{ backgroundColor: colors.surface, color: colors.text }}>
+                  {t("🌐 Toàn bộ hệ thống", "🌐 All System")}
+                </option>
+                {schools.map((s) => (
+                  <option key={s.schoolId} value={s.schoolId} style={{ backgroundColor: colors.surface, color: colors.text }}>
+                    {s.schoolCode} - {s.schoolName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <nav className="space-y-1.5">
               {navItems.map((item) => {
                 const isActive = pathname === item.href;
@@ -250,6 +321,7 @@ function AdminLayoutContent({ children }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={closeMobile}
                     className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all"
                     style={{
                       backgroundColor: isActive
@@ -295,7 +367,7 @@ function AdminLayoutContent({ children }) {
 
         {/* KHÔNG GIAN NỘI DUNG CHÍNH (MAIN CONTENT) */}
         <main
-          className="flex-1 p-8 overflow-y-auto max-w-[1600px] transition-colors"
+          className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] transition-colors"
           style={{
             backgroundColor: colors.page,
             color: colors.text,

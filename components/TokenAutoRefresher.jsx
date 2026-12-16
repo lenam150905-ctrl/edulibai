@@ -63,13 +63,23 @@ export default function TokenAutoRefresher() {
         timerRef.current = null;
       }
     };
+    const handleWakeUp = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        doRefresh();
+      }
+    };
+
     window.addEventListener("auth:logout", handleAuthLogout);
+    window.addEventListener("focus", doRefresh);
+    document.addEventListener("visibilitychange", handleWakeUp);
 
     return () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
       window.removeEventListener("auth:logout", handleAuthLogout);
+      window.removeEventListener("focus", doRefresh);
+      document.removeEventListener("visibilitychange", handleWakeUp);
     };
   }, [router]);
 

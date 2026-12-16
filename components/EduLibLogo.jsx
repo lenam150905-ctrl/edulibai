@@ -42,7 +42,7 @@ export default function EduLibLogo({
           EduLib <span className="text-[#FF9800]">AI</span>
         </span>
         {showSubtitle && (
-          <p className="text-[10px] text-gray-400 font-medium tracking-wide whitespace-nowrap">
+          <p className="hidden sm:block text-[10px] text-gray-400 font-medium tracking-wide whitespace-nowrap">
             {subtitle}
           </p>
         )}

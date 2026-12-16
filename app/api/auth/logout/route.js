@@ -9,6 +9,7 @@ export async function POST() {
   response.cookies.delete({ name: "access_token", path: "/" });
   response.cookies.delete({ name: "accessToken", path: "/" });
   response.cookies.delete({ name: "refresh_token", path: "/" });
+  response.cookies.delete({ name: "refresh_token", path: "/api/auth" });
 
   return response;
 }

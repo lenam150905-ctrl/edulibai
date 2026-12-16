@@ -37,9 +37,12 @@
   --color-text-muted: #94A3B8;
 }
 
+html,
 body {
   background: var(--color-background);
   color: var(--color-text);
+  max-width: 100%;
+  overflow-x: hidden;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 

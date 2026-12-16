@@ -7,7 +7,7 @@ import {
   createRefreshToken,
 } from "@/lib/auth/token";
 
-export async function POST() {
+export async function POST(request) {
   try {
     const cookieStore = await cookies();
 
@@ -59,9 +59,14 @@ export async function POST() {
       message: "Token đã được làm mới",
     });
 
+    const proto = request.headers.get("x-forwarded-proto");
+    const isHttps = proto
+      ? proto.split(",")[0].trim() === "https"
+      : request.nextUrl?.protocol === "https:" || request.url.startsWith("https://");
+
     response.cookies.set("access_token", newAccessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 15,
@@ -69,7 +74,7 @@ export async function POST() {
 
     response.cookies.set("refresh_token", newRefreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/api/auth",
       maxAge: 60 * 60 * 24 * 7,

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,17 +11,20 @@ import UserProfileModal from "@/components/UserProfileModal";
 import EduLibLogo from "@/components/EduLibLogo";
 import TokenAutoRefresher from "@/components/TokenAutoRefresher";
 import { useThemeLanguage } from "@/components/ThemeLanguageToggle";
+import { useResponsiveSidebar } from "@/components/useResponsiveSidebar";
 
 function StudentLayoutContent({ children }) {
-  const [showSchoolTooltip, setShowSchoolTooltip] = useState(false);
   const pathname = usePathname();
   const toast = useToast();
 
   const [currentUser, setCurrentUser] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const { mobileOpen, desktopOpen, toggleSidebar, closeMobile } =
+    useResponsiveSidebar(pathname);
 
-  const { theme, isDark, toggleTheme, language, toggleLanguage, t } = useThemeLanguage();
+  const { isDark, toggleTheme, language, toggleLanguage, t } =
+    useThemeLanguage();
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -46,6 +48,9 @@ function StudentLayoutContent({ children }) {
     if (loggingOut) return;
 
     setLoggingOut(true);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("auth:logout"));
+    }
 
     try {
       const res = await fetch("/api/auth/logout", {
@@ -68,7 +73,7 @@ function StudentLayoutContent({ children }) {
       window.setTimeout(() => {
         window.location.replace("/login");
       }, 800);
-    } catch (error) {
+    } catch {
       toast.error(
         t(
           "Không thể đăng xuất. Vui lòng thử lại!",
@@ -141,16 +146,39 @@ function StudentLayoutContent({ children }) {
 
       {/* HEADER */}
       <header
-        className="sticky top-0 z-50 w-full shrink-0 border-b"
+        className="sticky top-0 z-40 w-full shrink-0 border-b"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,
           borderColor: colors.border,
         }}
       >
-        <div className="flex min-h-[88px] w-full items-center gap-5 px-5 py-3">
-          {/* LOGO */}
-          <div className="w-[190px] shrink-0">
+        <div className="flex min-h-16 lg:min-h-[80px] w-full items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-2.5">
+          {/* NÚT TOGGLE NAVBAR & LOGO */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={t("Bật/tắt thanh điều hướng", "Toggle navigation")}
+              title={t("Bật/tắt thanh điều hướng", "Toggle navigation")}
+              style={controlStyle}
+              className="p-2 rounded-xl border transition cursor-pointer shrink-0 hover:brightness-95"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+
             <EduLibLogo
               href="/student"
               subtitle={t(
@@ -161,7 +189,7 @@ function StudentLayoutContent({ children }) {
           </div>
 
           {/* THANH TÌM KIẾM */}
-          <div className="min-w-[180px] flex-1">
+          <div className="hidden md:block min-w-[180px] flex-1">
             <HeaderSearchBar
               basePath="/student"
               selectedSchool={
@@ -173,7 +201,7 @@ function StudentLayoutContent({ children }) {
           </div>
 
           {/* NHÓM ĐIỀU KHIỂN */}
-          <div className="ml-auto flex shrink-0 items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
             {/* CHẾ ĐỘ SÁNG / TỐI */}
             <button
               type="button"
@@ -181,12 +209,10 @@ function StudentLayoutContent({ children }) {
               aria-pressed={isDark}
               title={t("Chuyển chế độ sáng tối", "Toggle light/dark mode")}
               style={controlStyle}
-              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              className="inline-flex h-9 sm:h-11 shrink-0 items-center gap-2 rounded-xl border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer"
             >
-              <span aria-hidden="true">
-                {isDark ? "☀️" : "🌙"}
-              </span>
-              <span className="whitespace-nowrap">
+              <span aria-hidden="true">{isDark ? "☀️" : "🌙"}</span>
+              <span className="hidden xl:inline whitespace-nowrap">
                 {isDark
                   ? t("Chế độ tối", "Dark mode")
                   : t("Chế độ sáng", "Light mode")}
@@ -203,16 +229,19 @@ function StudentLayoutContent({ children }) {
                 backgroundColor: isDark ? "#172554" : "#eff6ff",
                 borderColor: isDark ? "#1e40af" : "#bfdbfe",
               }}
-              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              className="inline-flex h-9 sm:h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl border px-2.5 sm:px-3 text-xs sm:text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer"
             >
               <span aria-hidden="true">🌐</span>
-              <span className="whitespace-nowrap">
+              <span className="hidden xl:inline whitespace-nowrap">
                 {language === "vi" ? "Tiếng Việt" : "English"}
+              </span>
+              <span className="xl:hidden uppercase text-[11px]">
+                {language === "vi" ? "VI" : "EN"}
               </span>
             </button>
 
             {/* THÔNG TIN TRƯỜNG */}
-            <div className="school-tooltip-wrapper">
+            <div className="school-tooltip-wrapper hidden xl:inline-flex">
               <div
                 className="school-badge"
                 style={{
@@ -262,13 +291,13 @@ function StudentLayoutContent({ children }) {
               onClick={() => setShowProfileModal(true)}
               title={t("Hồ sơ sinh viên", "Student profile")}
               style={{ color: colors.text }}
-              className="flex h-12 shrink-0 items-center gap-2 rounded-xl border border-transparent px-2 text-left transition-colors hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="flex h-9 sm:h-11 shrink-0 items-center gap-2 rounded-xl border border-transparent px-1.5 sm:px-2 text-left transition-colors hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-blue-500 cursor-pointer"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white">
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white">
                 {avatarText}
               </span>
 
-              <span className="flex min-w-0 flex-col">
+              <span className="hidden lg:flex min-w-0 flex-col">
                 <span className="max-w-[130px] truncate text-xs font-bold">
                   {currentUser?.FullName ||
                     currentUser?.Username ||
@@ -277,7 +306,7 @@ function StudentLayoutContent({ children }) {
 
                 <span
                   style={{ color: colors.muted }}
-                  className="mt-1 whitespace-nowrap text-[10px]"
+                  className="mt-0.5 whitespace-nowrap text-[10px]"
                 >
                   {t("Mã sinh viên", "Student ID")}:{" "}
                   {currentUser?.UserCode || "US000000"}
@@ -287,7 +316,7 @@ function StudentLayoutContent({ children }) {
 
             {/* ĐĂNG XUẤT - LUÔN Ở CUỐI CỤM BÊN PHẢI */}
             <div
-              className="ml-2 shrink-0 border-l pl-4"
+              className="ml-0.5 sm:ml-2 shrink-0 border-l pl-1.5 sm:pl-3"
               style={{ borderColor: colors.border }}
             >
               <button
@@ -300,11 +329,14 @@ function StudentLayoutContent({ children }) {
                   backgroundColor: isDark ? "#450a0a" : "#fef2f2",
                   borderColor: isDark ? "#991b1b" : "#fecaca",
                 }}
-                className="inline-flex h-12 min-w-[112px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl border px-4 text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-9 sm:h-11 sm:min-w-[104px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 sm:px-4 text-xs sm:text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
-                {loggingOut
-                  ? t("Đang xử lý...", "Processing...")
-                  : t("Đăng xuất", "Log out")}
+                <span aria-hidden="true">🚪</span>
+                <span className="hidden sm:inline">
+                  {loggingOut
+                    ? t("Đang xử lý...", "Processing...")
+                    : t("Đăng xuất", "Log out")}
+                </span>
               </button>
             </div>
           </div>
@@ -312,20 +344,42 @@ function StudentLayoutContent({ children }) {
       </header>
 
       {/* SIDEBAR VÀ NỘI DUNG */}
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 relative">
+        {/* BACKDROP MOBILE */}
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+            onClick={closeMobile}
+            aria-hidden="true"
+          />
+        )}
+
         <aside
           style={{
             backgroundColor: colors.surface,
             borderColor: colors.border,
           }}
-          className="sticky top-[88px] flex h-[calc(100vh-88px)] w-64 shrink-0 flex-col justify-between overflow-y-auto border-r p-4"
+          className={`fixed inset-y-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col justify-between overflow-y-auto border-r p-4 transition-transform duration-200 lg:sticky lg:top-[80px] lg:z-auto lg:h-[calc(100vh-80px)] ${
+            mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          } ${desktopOpen ? "lg:flex" : "lg:hidden"}`}
         >
           <div className="space-y-1">
-            <div
-              style={{ color: colors.muted }}
-              className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider"
-            >
-              {t("Không gian học tập", "Learning Space")}
+            <div className="flex items-center justify-between px-3 py-2">
+              <div
+                style={{ color: colors.muted }}
+                className="text-[11px] font-bold uppercase tracking-wider"
+              >
+                {t("Không gian học tập", "Learning Space")}
+              </div>
+              <button
+                type="button"
+                onClick={closeMobile}
+                className="lg:hidden p-1 rounded-lg text-xs font-bold cursor-pointer"
+                style={{ color: colors.muted }}
+                aria-label={t("Đóng menu", "Close menu")}
+              >
+                ✕
+              </button>
             </div>
 
             {navItems.map((item) => {
@@ -339,19 +393,15 @@ function StudentLayoutContent({ children }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={closeMobile}
                   aria-current={isActive ? "page" : undefined}
                   style={{
                     color: isActive ? "#ffffff" : colors.navText,
-                    backgroundColor: isActive
-                      ? "#2563eb"
-                      : "transparent",
+                    backgroundColor: isActive ? "#2563eb" : "transparent",
                   }}
                   className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
                 >
-                  <span
-                    className="shrink-0 text-base"
-                    aria-hidden="true"
-                  >
+                  <span className="shrink-0 text-base" aria-hidden="true">
                     {item.icon}
                   </span>
 
@@ -369,17 +419,11 @@ function StudentLayoutContent({ children }) {
             }}
             className="mt-6 rounded-2xl border p-4 text-center"
           >
-            <span
-              className="mb-2 inline-block text-3xl"
-              aria-hidden="true"
-            >
+            <span className="mb-2 inline-block text-3xl" aria-hidden="true">
               🤖
             </span>
 
-            <h4
-              style={{ color: colors.text }}
-              className="text-xs font-bold"
-            >
+            <h4 style={{ color: colors.text }} className="text-xs font-bold">
               {t(
                 "Cần giải đáp tài liệu?",
                 "Need help with study materials?"
@@ -398,6 +442,7 @@ function StudentLayoutContent({ children }) {
 
             <Link
               href="/student/ai-assistant"
+              onClick={closeMobile}
               style={{
                 color: "#ffffff",
                 backgroundColor: "#2563eb",
@@ -426,6 +471,10 @@ function StudentLayoutContent({ children }) {
         <UserProfileModal
           user={currentUser}
           onClose={() => setShowProfileModal(false)}
+          onUpdated={(updatedUser) => {
+            setCurrentUser(updatedUser);
+            setShowProfileModal(false);
+          }}
         />
       )}
     </div>

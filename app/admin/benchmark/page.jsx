@@ -1,24 +1,72 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function BenchmarkResearchPage() {
   const [running, setRunning] = useState(false);
+  const [loadingInitial, setLoadingInitial] = useState(true);
   const [benchmarkResult, setBenchmarkResult] = useState(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const loadLatest = async () => {
+      try {
+        let res = await fetch("/api/research/benchmark", {
+          credentials: "include",
+        });
+        if (res.status === 401) {
+          const refreshRes = await fetch("/api/auth/refresh", {
+            method: "POST",
+            credentials: "include",
+          });
+          if (refreshRes.ok) {
+            res = await fetch("/api/research/benchmark", {
+              credentials: "include",
+            });
+          }
+        }
+        const json = await res.json().catch(() => ({}));
+        if (active && res.ok && json.success && json.hasReport) {
+          setBenchmarkResult(json);
+        }
+      } catch {
+        // Bỏ qua nếu chưa có dữ liệu ban đầu
+      } finally {
+        if (active) setLoadingInitial(false);
+      }
+    };
+    loadLatest();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleRunBenchmark = async () => {
     setRunning(true);
     setError("");
     try {
-      const res = await fetch("/api/research/benchmark", {
+      let res = await fetch("/api/research/benchmark", {
         method: "POST",
+        credentials: "include",
       });
-      const json = await res.json();
-      if (json.success) {
+      if (res.status === 401) {
+        const refreshRes = await fetch("/api/auth/refresh", {
+          method: "POST",
+          credentials: "include",
+        });
+        if (refreshRes.ok) {
+          res = await fetch("/api/research/benchmark", {
+            method: "POST",
+            credentials: "include",
+          });
+        }
+      }
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
         setBenchmarkResult(json);
       } else {
-        setError(json.message || "Đã xảy ra lỗi khi chạy thực nghiệm.");
+        setError(json.message || `Đã xảy ra lỗi khi chạy thực nghiệm (HTTP ${res.status}).`);
       }
     } catch (err) {
       setError("Không thể kết nối tới API thực nghiệm: " + err.message);
@@ -38,12 +86,12 @@ export default function BenchmarkResearchPage() {
   return (
     <div className="space-y-6">
       {/* HEADER BANNER */}
-      <div className="bg-gradient-to-r from-blue-50 via-indigo-50/50 to-white border border-blue-100 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
+      <div className="bg-gradient-to-r from-blue-50 via-indigo-50/50 to-white border border-blue-100 rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="min-w-0">
           <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">
             Nghiên cứu Khoa học & Đánh giá Thuật toán
           </span>
-          <h1 className="text-2xl font-bold text-gray-900 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mt-1">
             Thực Nghiệm Đối Sánh Thuật Toán Truy Xuất RAG
           </h1>
           <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
@@ -54,7 +102,7 @@ export default function BenchmarkResearchPage() {
         <button
           onClick={handleRunBenchmark}
           disabled={running}
-          className="px-5 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2 shrink-0"
+          className="w-full md:w-auto justify-center px-5 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2 shrink-0 cursor-pointer"
         >
           {running ? (
             <>
@@ -78,20 +126,24 @@ export default function BenchmarkResearchPage() {
       {benchmarkResult ? (
         <div className="space-y-6">
           {/* THÔNG BÁO XUẤT FILE THÀNH CÔNG */}
-          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-xl">📄</span>
-              <div>
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <span className="text-xl shrink-0">📄</span>
+              <div className="min-w-0">
                 <h3 className="text-xs font-bold text-emerald-900">
-                  Đã tự động xuất 2 tệp báo cáo NCKH vào thư mục experiments/
+                  {benchmarkResult.reportFiles?.json
+                    ? "Đã tự động xuất 2 tệp báo cáo NCKH vào thư mục experiments/"
+                    : "Đã hoàn tất tính toán đối sánh 5 thuật toán"}
                 </h3>
-                <p className="text-[11px] text-emerald-700 mt-0.5">
-                  Tệp dữ liệu: <code className="font-mono bg-emerald-100/60 px-1 py-0.5 rounded">{benchmarkResult.reportFiles?.json}</code> | 
-                  Tệp báo cáo: <code className="font-mono bg-emerald-100/60 px-1 py-0.5 rounded">{benchmarkResult.reportFiles?.markdown}</code>
-                </p>
+                {benchmarkResult.reportFiles?.json && (
+                  <p className="text-[11px] text-emerald-700 mt-0.5 break-all">
+                    Tệp dữ liệu: <code className="font-mono bg-emerald-100/60 px-1 py-0.5 rounded">{benchmarkResult.reportFiles?.json}</code> |{" "}
+                    Tệp báo cáo: <code className="font-mono bg-emerald-100/60 px-1 py-0.5 rounded">{benchmarkResult.reportFiles?.markdown}</code>
+                  </p>
+                )}
               </div>
             </div>
-            <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full shrink-0">
               Thực nghiệm hoàn tất
             </span>
           </div>
@@ -179,9 +231,14 @@ export default function BenchmarkResearchPage() {
             </div>
           </div>
         </div>
+      ) : loadingInitial ? (
+        <div className="bg-white border border-gray-100 rounded-2xl p-8 sm:p-12 text-center shadow-2xs">
+          <div className="text-3xl mb-2 animate-pulse">⏳</div>
+          <p className="text-xs text-gray-500">Đang kiểm tra kết quả thực nghiệm gần nhất...</p>
+        </div>
       ) : (
         /* TRẠNG THÁI CHƯA CHẠY */
-        <div className="bg-white border border-gray-100 rounded-2xl p-12 text-center shadow-2xs">
+        <div className="bg-white border border-gray-100 rounded-2xl p-6 sm:p-12 text-center shadow-2xs">
           <div className="text-4xl mb-3">🧪</div>
           <h3 className="text-sm font-bold text-gray-800">Chưa có kết quả thực nghiệm trong phiên này</h3>
           <p className="text-xs text-gray-400 max-w-md mx-auto mt-1 leading-relaxed">

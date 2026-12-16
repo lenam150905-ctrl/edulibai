@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
@@ -18,10 +18,63 @@ import {
 import { applyReranker } from "@/lib/search/reranker";
 import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
+export async function GET() {
+  try {
+    await requireAuth();
+    const expDir = path.join(process.cwd(), "experiments");
+    if (!fs.existsSync(expDir)) {
+      return NextResponse.json({ success: true, hasReport: false });
+    }
+
+    const files = fs
+      .readdirSync(expDir)
+      .filter((f) => f.startsWith("benchmark-results-") && f.endsWith(".json"))
+      .sort()
+      .reverse();
+
+    if (files.length === 0) {
+      return NextResponse.json({ success: true, hasReport: false });
+    }
+
+    const latestJson = files[0];
+    const latestMd = latestJson
+      .replace("benchmark-results-", "benchmark-report-")
+      .replace(".json", ".md");
+    const raw = fs.readFileSync(path.join(expDir, latestJson), "utf8");
+    const parsed = JSON.parse(raw);
+
+    return NextResponse.json({
+      success: true,
+      hasReport: true,
+      message: "Đã tải kết quả thực nghiệm gần nhất.",
+      experimentDate: parsed.experimentDate || null,
+      reportFiles: {
+        json: `experiments/${latestJson}`,
+        markdown: fs.existsSync(path.join(expDir, latestMd))
+          ? `experiments/${latestMd}`
+          : null,
+      },
+      summary: parsed.summaryMetrics || {},
+    });
+  } catch (error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json(
+        { success: false, message: "Bạn không có quyền truy cập." },
+        { status: 401 }
+      );
+    }
+    console.error("Lỗi đọc Benchmark API:", error);
+    return NextResponse.json(
+      { success: false, message: "Không thể đọc kết quả thực nghiệm." },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(request) {
   try {
     const user = await requireAuth();
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Lấy toàn bộ chunks từ SQL Server
     const chunks = await prisma.documentChunk.findMany({
@@ -195,37 +248,39 @@ export async function POST(request) {
       };
     }
 
-    // 4. Lưu file kết quả thực nghiệm vào thư mục experiments
-    const expDir = path.join(process.cwd(), "experiments");
-    if (!fs.existsSync(expDir)) {
-      fs.mkdirSync(expDir, { recursive: true });
-    }
+    // 4. Lưu file kết quả thực nghiệm vào thư mục experiments (an toàn nếu filesystem read-only)
+    let reportFiles = { json: null, markdown: null };
+    try {
+      const expDir = path.join(process.cwd(), "experiments");
+      if (!fs.existsSync(expDir)) {
+        fs.mkdirSync(expDir, { recursive: true });
+      }
 
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const jsonFilePath = path.join(
-      expDir,
-      `benchmark-results-${timestamp}.json`
-    );
-    const mdFilePath = path.join(expDir, `benchmark-report-${timestamp}.md`);
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const jsonFilePath = path.join(
+        expDir,
+        `benchmark-results-${timestamp}.json`
+      );
+      const mdFilePath = path.join(expDir, `benchmark-report-${timestamp}.md`);
 
-    const experimentOutput = {
-      experimentDate: new Date().toISOString(),
-      datasetInfo: {
-        totalChunksInDatabase: chunks.length,
-        totalTestQueries: N,
-        evaluationDepth_K: K,
-      },
-      summaryMetrics: finalReport,
-      detailedPerQuery: results,
-    };
+      const experimentOutput = {
+        experimentDate: new Date().toISOString(),
+        datasetInfo: {
+          totalChunksInDatabase: chunks.length,
+          totalTestQueries: N,
+          evaluationDepth_K: K,
+        },
+        summaryMetrics: finalReport,
+        detailedPerQuery: results,
+      };
 
-    fs.writeFileSync(
-      jsonFilePath,
-      JSON.stringify(experimentOutput, null, 2),
-      "utf8"
-    );
+      fs.writeFileSync(
+        jsonFilePath,
+        JSON.stringify(experimentOutput, null, 2),
+        "utf8"
+      );
 
-    const markdownContent = `# BÁO CÁO KẾT QUẢ THỰC NGHIỆM TÌM KIẾM HỌC LIỆU EDULIB AI
+      const markdownContent = `# BÁO CÁO KẾT QUẢ THỰC NGHIỆM TÌM KIẾM HỌC LIỆU EDULIB AI
 *Thời gian thực hiện:* ${new Date().toLocaleString("vi-VN")}
 *Số lượng query đánh giá:* ${N} | *Độ sâu K:* ${K}
 
@@ -244,15 +299,19 @@ export async function POST(request) {
 - Tệp chi tiết định dạng JSON: \`${path.basename(jsonFilePath)}\`
 `;
 
-    fs.writeFileSync(mdFilePath, markdownContent, "utf8");
+      fs.writeFileSync(mdFilePath, markdownContent, "utf8");
+      reportFiles = {
+        json: `experiments/${path.basename(jsonFilePath)}`,
+        markdown: `experiments/${path.basename(mdFilePath)}`,
+      };
+    } catch (fsErr) {
+      console.warn("Không thể ghi file báo cáo experiments/:", fsErr.message);
+    }
 
     return NextResponse.json({
       success: true,
-      message: "Chạy thực nghiệm thành công và đã xuất file báo cáo.",
-      reportFiles: {
-        json: `experiments/${path.basename(jsonFilePath)}`,
-        markdown: `experiments/${path.basename(mdFilePath)}`,
-      },
+      message: "Chạy thực nghiệm thành công.",
+      reportFiles,
       summary: finalReport,
     });
   } catch (error) {

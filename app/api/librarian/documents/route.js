@@ -46,7 +46,15 @@ export async function GET(request) {
       );
     }
 
-    const schoolId = currentUser.schoolId ? BigInt(currentUser.schoolId) : null;
+    const isSuperAdmin = roles.some((r) => String(r).toUpperCase() === "SUPER_ADMIN");
+    let schoolId = currentUser.schoolId ? BigInt(currentUser.schoolId) : null;
+    if (!schoolId && isSuperAdmin) {
+      const firstSchool = await prisma.school.findFirst({
+        select: { SchoolId: true },
+        orderBy: { SchoolId: "asc" },
+      });
+      schoolId = firstSchool?.SchoolId || null;
+    }
     if (!schoolId) {
       return NextResponse.json(
         { success: false, message: "Tài khoản chưa được gán trường." },
@@ -206,10 +214,26 @@ export async function POST(request) {
       );
     }
 
-    const schoolId = currentUser.schoolId ? BigInt(currentUser.schoolId) : null;
+    const isSuperAdmin = roles.some((r) => String(r).toUpperCase() === "SUPER_ADMIN");
+    let schoolId = currentUser.schoolId ? BigInt(currentUser.schoolId) : null;
     const userId = currentUser.userId ? BigInt(currentUser.userId) : null;
 
-    if (!schoolId || !userId) {
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, message: "Thông tin tài khoản không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    if (!schoolId && isSuperAdmin) {
+      const firstSchool = await prisma.school.findFirst({
+        select: { SchoolId: true },
+        orderBy: { SchoolId: "asc" },
+      });
+      schoolId = firstSchool?.SchoolId || null;
+    }
+
+    if (!schoolId) {
       return NextResponse.json(
         { success: false, message: "Thông tin tài khoản hoặc trường không hợp lệ." },
         { status: 400 }
@@ -254,7 +278,10 @@ export async function POST(request) {
       licenseId = "",
     } = bodyData;
 
-    let manualPageCount = bodyData.pageCount ? parseInt(bodyData.pageCount, 10) : null;
+    const parsedPageCount = bodyData.pageCount ? parseInt(bodyData.pageCount, 10) : NaN;
+    let manualPageCount = Number.isFinite(parsedPageCount) && parsedPageCount > 0 ? parsedPageCount : null;
+    const parsedPubYear = publicationYear ? parseInt(publicationYear, 10) : NaN;
+    const safePublicationYear = Number.isFinite(parsedPubYear) && parsedPubYear > 0 ? parsedPubYear : null;
 
     if (!title || !title.trim()) {
       return NextResponse.json(
@@ -263,7 +290,17 @@ export async function POST(request) {
       );
     }
 
-    if (!documentTypeId) {
+    let resolvedDocTypeId = documentTypeId ? BigInt(documentTypeId) : null;
+    if (!resolvedDocTypeId) {
+      const defaultType = await prisma.documentType.findFirst({
+        where: { IsActive: true },
+        select: { DocumentTypeId: true },
+        orderBy: { DocumentTypeId: "asc" },
+      });
+      resolvedDocTypeId = defaultType?.DocumentTypeId || null;
+    }
+
+    if (!resolvedDocTypeId) {
       return NextResponse.json(
         { success: false, message: "Vui lòng chọn loại học liệu." },
         { status: 400 }
@@ -347,9 +384,9 @@ export async function POST(request) {
           OwnerUserId: userId,
           Title: title.trim(),
           Description: description?.trim() || null,
-          DocumentTypeId: BigInt(documentTypeId),
+          DocumentTypeId: resolvedDocTypeId,
           Publisher: publisher?.trim() || null,
-          PublicationYear: publicationYear ? parseInt(publicationYear, 10) : null,
+          PublicationYear: safePublicationYear,
           ISBN: isbn?.trim() || null,
           LanguageCode: languageCode,
           PageCount: detectedPageCount,

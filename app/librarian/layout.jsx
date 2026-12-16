@@ -10,6 +10,7 @@ import UserProfileModal from "@/components/UserProfileModal";
 import EduLibLogo from "@/components/EduLibLogo";
 import TokenAutoRefresher from "@/components/TokenAutoRefresher";
 import ThemeLanguageToggle, { useThemeLanguage } from "@/components/ThemeLanguageToggle";
+import { useResponsiveSidebar } from "@/components/useResponsiveSidebar";
 
 function LibrarianLayoutContent({ children }) {
   const pathname = usePathname();
@@ -19,6 +20,7 @@ function LibrarianLayoutContent({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const { mobileOpen, desktopOpen, toggleSidebar, closeMobile } = useResponsiveSidebar(pathname);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -75,17 +77,36 @@ function LibrarianLayoutContent({ children }) {
 
       {/* TOP NAVBAR HEADER */}
       <header
-        className="min-h-16 py-2 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 gap-3 lg:gap-4 transition-colors"
+        className="min-h-16 py-2 border-b flex items-center justify-between px-3 sm:px-4 lg:px-6 sticky top-0 z-40 gap-2 sm:gap-3 lg:gap-4 transition-colors"
         style={{
           backgroundColor: colors.surface,
           color: colors.text,
           borderColor: colors.border,
         }}
       >
-        <EduLibLogo href="/librarian" subtitle={t("Cổng Quản lý thư viện", "Library Portal")} />
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={t("Bật/tắt thanh điều hướng", "Toggle navigation")}
+            title={t("Bật/tắt thanh điều hướng", "Toggle navigation")}
+            className="p-2 rounded-xl border transition cursor-pointer shrink-0 hover:opacity-80"
+            style={{
+              backgroundColor: colors.control,
+              borderColor: colors.border,
+              color: colors.text,
+            }}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <EduLibLogo href="/librarian" subtitle={t("Cổng Quản lý thư viện", "Library Portal")} />
+        </div>
         <HeaderSearchBar basePath="/librarian" />
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <div
             className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors"
             style={{
@@ -149,21 +170,43 @@ function LibrarianLayoutContent({ children }) {
       </header>
 
       {/* BODY WITH SIDEBAR */}
-      <div className="flex flex-1">
-        {/* SIDEBAR BÊN TRÁI */}
+      <div className="flex flex-1 relative">
+        {/* BACKDROP MOBILE */}
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+            onClick={closeMobile}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* SIDEBAR BÊN TRÁI - CÓ THỂ TẮT/BẬT CHO MỌI THIẾT BỊ */}
         <aside
-          className="w-64 border-r flex flex-col justify-between py-5 px-4 shrink-0 transition-colors"
+          className={`fixed inset-y-0 left-0 z-50 w-64 border-r flex flex-col justify-between py-5 px-4 shrink-0 transition-transform duration-200 overflow-y-auto lg:static lg:z-auto ${
+            mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          } ${desktopOpen ? "lg:flex" : "lg:hidden"}`}
           style={{
             backgroundColor: colors.surface,
             borderColor: colors.border,
           }}
         >
           <div className="space-y-4">
-            <div
-              className="px-3 text-[11px] font-bold uppercase tracking-wider"
-              style={{ color: colors.muted }}
-            >
-              {t("Không gian thủ thư", "Librarian Navigation")}
+            <div className="flex items-center justify-between px-3">
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: colors.muted }}
+              >
+                {t("Không gian thủ thư", "Librarian Navigation")}
+              </div>
+              <button
+                type="button"
+                onClick={closeMobile}
+                className="lg:hidden p-1 rounded-lg text-xs font-bold cursor-pointer"
+                style={{ color: colors.muted }}
+                aria-label={t("Đóng menu", "Close menu")}
+              >
+                ✕
+              </button>
             </div>
 
             {/* Vòng lặp vẽ Menu */}
@@ -174,6 +217,7 @@ function LibrarianLayoutContent({ children }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={closeMobile}
                     className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all"
                     style={{
                       backgroundColor: isActive
@@ -218,7 +262,7 @@ function LibrarianLayoutContent({ children }) {
 
         {/* NỘI DUNG CHÍNH (MAIN CONTENT) */}
         <main
-          className="flex-1 p-8 overflow-y-auto max-w-[1600px] transition-colors"
+          className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] transition-colors"
           style={{
             backgroundColor: colors.page,
             color: colors.text,
