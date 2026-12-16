@@ -266,7 +266,7 @@ export async function POST(request, { params }) {
       });
 
       return { createdFile, createdVersion };
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     if (ext === "pdf") {
       processDocumentPipeline(docId.toString()).catch((err) =>

@@ -179,9 +179,15 @@ const [pdfFile, setPdfFile] = useState(null);
         method: "POST",
         body: formPayload,
       });
-      const resJson = await res.json();
+      const rawText = await res.text();
+      let resJson = null;
+      try {
+        resJson = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        resJson = null;
+      }
 
-      if (resJson.success) {
+      if (res.ok && resJson?.success) {
         toast.success(resJson.message);
         setShowUploadModal(false);
         setPdfFile(null);
@@ -199,7 +205,12 @@ const [pdfFile, setPdfFile] = useState(null);
         });
         loadDocuments();
       } else {
-        toast.error(resJson.message || "Lỗi khi tạo học liệu.");
+        toast.error(
+          resJson?.message ||
+            (!res.ok
+              ? `Tải lên thất bại (HTTP ${res.status}). Nếu file PDF quá lớn hoặc xử lý quá lâu, vui lòng thử lại.`
+              : "Lỗi khi tạo học liệu.")
+        );
       }
     } catch {
       toast.error("Lỗi kết nối khi gửi thông tin học liệu.");

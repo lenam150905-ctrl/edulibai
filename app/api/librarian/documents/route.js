@@ -528,7 +528,7 @@ export async function POST(request) {
       }
 
       return { createdDoc, createdChunks };
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     // Sinh & lưu Embedding cho các chunk vừa tạo (phục vụ tìm kiếm Vector / AI RAG)
     if (newDoc.createdChunks && newDoc.createdChunks.length > 0) {
