@@ -57,10 +57,11 @@ export async function GET(request) {
           select: {
             ModelName: true,
             Dimension: true,
-            VectorData: true,
           },
+          take: 1,
         },
       },
+      orderBy: { ChunkId: "desc" },
     });
 
     if (chunks.length === 0) {
@@ -72,23 +73,42 @@ export async function GET(request) {
       });
     }
 
-    // 2. Chấm điểm & Xếp hạng BM25 (gộp cả tiêu đề & mã tài liệu)
-    const bm25Docs = chunks.map((c) => ({
-      id: c.ChunkId.toString(),
-      text: `${c.Document.Title || ""} ${c.Document.DocumentCode || ""} ${c.Content || ""}`.trim(),
-    }));
+    // 2. Chấm điểm & Xếp hạng BM25 (ưu tiên tiêu đề & mã tài liệu)
+    const bm25Docs = chunks.map((c) => {
+      const title = c.Document.Title || "";
+      const code = c.Document.DocumentCode || "";
+      return {
+        id: c.ChunkId.toString(),
+        text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
+      };
+    });
     const bm25Ranked = calculateBM25(query, bm25Docs);
 
-    // 3. Chấm điểm & Xếp hạng Vector Search
+    // 3. Chấm điểm & Xếp hạng Vector Search (chỉ tải VectorData cho tập ứng viên để tránh lag DB)
     let vectorScored = [];
     if (mode !== "bm25") {
+      const candidateSet = new Set(bm25Ranked.slice(0, 60).map((item) => item.id));
+      for (const c of chunks) {
+        if (candidateSet.size >= 80) break;
+        if (c.Embedding && c.Embedding.length > 0) {
+          candidateSet.add(c.ChunkId.toString());
+        }
+      }
+      const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));
+      const candidateEmbeddings =
+        candidateIds.length > 0
+          ? await prisma.embedding.findMany({
+              where: { ChunkId: { in: candidateIds } },
+              select: { ChunkId: true, VectorData: true },
+            })
+          : [];
+
       const queryVector = await generateQueryVectorForChunks(query, chunks);
-      vectorScored = chunks
-        .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)
-        .map((chunk) => {
-          const chunkVector = bufferToFloatArray(chunk.Embedding[0].VectorData);
+      vectorScored = candidateEmbeddings
+        .map((emb) => {
+          const chunkVector = bufferToFloatArray(emb.VectorData);
           return {
-            id: chunk.ChunkId.toString(),
+            id: emb.ChunkId.toString(),
             similarity: cosineSimilarity(queryVector, chunkVector),
           };
         })

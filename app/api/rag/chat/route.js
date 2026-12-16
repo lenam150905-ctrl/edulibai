@@ -138,39 +138,71 @@ export async function POST(request) {
             select: {
               ModelName: true,
               Dimension: true,
-              VectorData: true,
             },
+            take: 1,
           },
         },
+        orderBy: { ChunkId: "desc" },
       });
 
       if (chunks.length > 0) {
-        // 3.1. Chấm điểm BM25 (gộp cả tiêu đề & mã tài liệu để khớp tốt các câu hỏi theo tên sách/môn học)
-        const bm25Docs = chunks.map((c) => ({
-          id: c.ChunkId.toString(),
-          text: `${c.Document.Title || ""} ${c.Document.DocumentCode || ""} ${c.Content || ""}`.trim(),
-        }));
+        // 3.1. Chấm điểm BM25 (ưu tiên tiêu đề & mã tài liệu để khớp tốt các câu hỏi theo tên sách/môn học)
+        const bm25Docs = chunks.map((c) => {
+          const title = c.Document.Title || "";
+          const code = c.Document.DocumentCode || "";
+          return {
+            id: c.ChunkId.toString(),
+            text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
+          };
+        });
         const bm25Ranked = calculateBM25(query, bm25Docs);
 
-        // 3.2. Chấm điểm Vector (Cosine Similarity với Embedding thật hoặc fallback tương thích)
+        // 3.2. Chỉ tải VectorData cho tập ứng viên (tối đa 60 top BM25 + 20 chunk mới nhất có Embedding) để tránh lag DB
+        const candidateSet = new Set(bm25Ranked.slice(0, 60).map((item) => item.id));
+        for (const c of chunks) {
+          if (candidateSet.size >= 80) break;
+          if (c.Embedding && c.Embedding.length > 0) {
+            candidateSet.add(c.ChunkId.toString());
+          }
+        }
+        const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));
+        const candidateEmbeddings =
+          candidateIds.length > 0
+            ? await prisma.embedding.findMany({
+                where: { ChunkId: { in: candidateIds } },
+                select: { ChunkId: true, ModelName: true, Dimension: true, VectorData: true },
+              })
+            : [];
+
+        // Chấm điểm Vector (Cosine Similarity)
         const queryVec = await generateQueryVectorForChunks(query, chunks);
-        const vectorScored = chunks
-          .filter((c) => c.Embedding && c.Embedding.length > 0)
-          .map((c) => ({
-            id: c.ChunkId.toString(),
+        const vectorScored = candidateEmbeddings
+          .map((emb) => ({
+            id: emb.ChunkId.toString(),
             similarity: cosineSimilarity(
               queryVec,
-              bufferToFloatArray(c.Embedding[0].VectorData)
+              bufferToFloatArray(emb.VectorData)
             ),
           }))
           .filter((item) => item.similarity > 0.1);
         vectorScored.sort((a, b) => b.similarity - a.similarity);
 
-        // 3.3. Hợp nhất thứ hạng RRF
+        // 3.3. Hợp nhất thứ hạng RRF + ưu tiên tài liệu có tiêu đề chứa cụm từ truy vấn
         const rrfRanked = calculateRRF(bm25Ranked, vectorScored, 60);
+        const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
+        const normQuery = query.toLowerCase().trim();
+        if (normQuery.length >= 3) {
+          for (const item of rrfRanked) {
+            const orig = chunkMap.get(item.id);
+            const normTitle = (orig?.Document?.Title || "").toLowerCase();
+            if (normTitle.includes(normQuery)) {
+              item.rrfScore += 0.03;
+            }
+          }
+          rrfRanked.sort((a, b) => b.rrfScore - a.rrfScore);
+        }
 
         // 3.4. Ghép lại dữ liệu đầy đủ cho từng chunk
-        const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
         const candidateList = rrfRanked.map((item, idx) => {
           const original = chunkMap.get(item.id);
           return {
