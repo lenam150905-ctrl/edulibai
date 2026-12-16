@@ -5,6 +5,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { extractTextFromPDF, cleanExtractedText, chunkText } from "@/lib/rag/pdf-chunker";
+import { generateEmbeddingsBatch } from "@/lib/rag/embedding-client";
+import { floatArrayToBuffer } from "@/lib/search/vector-utils";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
 import { parseAuthorNames, syncDocumentAuthors } from "@/lib/documents/author-helpers";
 import { parseTagNames, syncDocumentTags } from "@/lib/documents/tag-helpers";
@@ -470,9 +472,10 @@ export async function POST(request) {
         initialVersionId = createdVersion.DocumentVersionId;
       }
 
-      // 3. Tạo DocumentChunk (Chia đoạn nhỏ cho AI)
+      // 3. Tạo DocumentChunk (Chia đoạn nhỏ cho AI) và lưu lại danh sách để sinh Embedding
+      let createdChunks = [];
       if (chunksToSave.length > 0) {
-        await tx.documentChunk.createMany({
+        createdChunks = await tx.documentChunk.createManyAndReturn({
           data: chunksToSave.map((c) => ({
             DocumentId: createdDoc.DocumentId,
             DocumentVersionId: initialVersionId,
@@ -481,6 +484,7 @@ export async function POST(request) {
             TokenCount: c.TokenCount,
             PageNumber: c.PageNumber,
           })),
+          select: { ChunkId: true, Content: true },
         });
       }
 
@@ -523,23 +527,45 @@ export async function POST(request) {
         await syncDocumentTags(tx, createdDoc.DocumentId, schoolId, tagNames);
       }
 
-      return createdDoc;
+      return { createdDoc, createdChunks };
     });
+
+    // Sinh & lưu Embedding cho các chunk vừa tạo (phục vụ tìm kiếm Vector / AI RAG)
+    if (newDoc.createdChunks && newDoc.createdChunks.length > 0) {
+      try {
+        const embeddings = await generateEmbeddingsBatch(
+          newDoc.createdChunks.map((c) => c.Content),
+          5
+        );
+        await prisma.embedding.createMany({
+          data: newDoc.createdChunks.map((chunk, idx) => ({
+            ChunkId: chunk.ChunkId,
+            ModelName: embeddings[idx].modelName,
+            Dimension: embeddings[idx].dimension,
+            VectorData: floatArrayToBuffer(embeddings[idx].vector),
+          })),
+        });
+      } catch (embErr) {
+        console.warn("Không thể tạo embedding khi tải lên tài liệu:", embErr.message);
+      }
+    }
+
+    const savedDoc = newDoc.createdDoc;
 
     await notifyDocumentChange({
       action: "CREATE",
-      document: newDoc,
+      document: savedDoc,
       performedBy: currentUser,
     });
 
     return NextResponse.json(
       {
         success: true,
-        message: `Đã thêm học liệu '${newDoc.Title}' (${nextCode}) và băm thành ${chunksToSave.length} đoạn văn bản (chunks) thành công!`,
+        message: `Đã thêm học liệu '${savedDoc.Title}' (${nextCode}) và băm thành ${chunksToSave.length} đoạn văn bản (chunks) thành công!`,
         data: {
-          id: newDoc.DocumentId.toString(),
-          code: newDoc.DocumentCode,
-          title: newDoc.Title,
+          id: savedDoc.DocumentId.toString(),
+          code: savedDoc.DocumentCode,
+          title: savedDoc.Title,
           pageCount: detectedPageCount,
           chunkCount: chunksToSave.length,
           hasFile: Boolean(fileRecordData),

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { extractTextFromPDF, cleanExtractedText, chunkText } from "@/lib/rag/pdf-chunker";
 import { processDocumentPipeline } from "@/lib/rag/document-processor";
+import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
 /**
  * GET /api/documents/[id]/versions - Lấy lịch sử các phiên bản của tài liệu
@@ -81,6 +82,7 @@ export async function GET(request, { params }) {
  * POST /api/documents/[id]/versions - Tải lên phiên bản file mới cho tài liệu
  */
 export async function POST(request, { params }) {
+  let savedFilePath = null;
   try {
     const user = await requireAuth();
     const roles = user?.roles || (user?.role ? [user.role] : []);
@@ -143,6 +145,7 @@ export async function POST(request, { params }) {
     const savedFileName = `${docPrefix}_v_${Date.now()}_${safeOriginalName}`;
     const filePath = path.join(uploadDir, savedFileName);
     fs.writeFileSync(filePath, fileBuffer);
+    savedFilePath = filePath;
 
     const checksum = crypto.createHash("md5").update(fileBuffer).digest("hex");
     const ext = path.extname(uploadedFile.name).replace(".", "").toLowerCase() || "pdf";
@@ -153,6 +156,24 @@ export async function POST(request, { params }) {
     if (ext === "pdf") {
       try {
         const { text, numPages } = await extractTextFromPDF(fileBuffer);
+        const modResult = moderateDocumentInput({
+          fileName: uploadedFile.name,
+          extractedText: text,
+        });
+        if (!modResult.allowed) {
+          try {
+            if (savedFilePath && fs.existsSync(savedFilePath)) fs.unlinkSync(savedFilePath);
+          } catch {}
+          return NextResponse.json(
+            {
+              success: false,
+              moderationBlocked: true,
+              category: modResult.category,
+              message: modResult.reason,
+            },
+            { status: 400 }
+          );
+        }
         detectedPageCount = numPages || detectedPageCount;
         const cleaned = cleanExtractedText(text);
         const generatedChunks = chunkText(cleaned, 1000, 150);
@@ -164,6 +185,16 @@ export async function POST(request, { params }) {
         }));
       } catch (err) {
         console.warn("Không thể trích xuất text từ PDF phiên bản mới:", err.message);
+        try {
+          if (savedFilePath && fs.existsSync(savedFilePath)) fs.unlinkSync(savedFilePath);
+        } catch {}
+        return NextResponse.json(
+          {
+            success: false,
+            message: "File PDF phiên bản mới không hợp lệ hoặc bị hỏng, không thể đọc nội dung.",
+          },
+          { status: 400 }
+        );
       }
     }
 
@@ -258,6 +289,9 @@ export async function POST(request, { params }) {
       { status: 201 }
     );
   } catch (error) {
+    try {
+      if (savedFilePath && fs.existsSync(savedFilePath)) fs.unlinkSync(savedFilePath);
+    } catch {}
     if (error.message === "UNAUTHORIZED") {
       return NextResponse.json(
         { success: false, message: "Yêu cầu đăng nhập." },

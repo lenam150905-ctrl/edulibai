@@ -313,7 +313,7 @@ const [pdfFile, setPdfFile] = useState(null);
                         <span className="font-semibold text-gray-800 text-sm line-clamp-1">{doc.title}</span>
                         {doc.fileInfo?.url && (
                           <a
-                            href={doc.fileInfo.url}
+                            href={`/api/documents/${doc.id}/download?mode=view`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[10px] font-bold shrink-0"

@@ -145,10 +145,10 @@ export async function POST(request) {
       });
 
       if (chunks.length > 0) {
-        // 3.1. Chấm điểm BM25
+        // 3.1. Chấm điểm BM25 (gộp cả tiêu đề & mã tài liệu để khớp tốt các câu hỏi theo tên sách/môn học)
         const bm25Docs = chunks.map((c) => ({
           id: c.ChunkId.toString(),
-          text: c.Content,
+          text: `${c.Document.Title || ""} ${c.Document.DocumentCode || ""} ${c.Content || ""}`.trim(),
         }));
         const bm25Ranked = calculateBM25(query, bm25Docs);
 
@@ -187,7 +187,8 @@ export async function POST(request) {
 
         // 3.5. Kiểm duyệt bản quyền cho RAG qua module 7.1
         const authorizedList = await filterChunksForRAG(candidateList, user);
-        selectedContextChunks = authorizedList.slice(0, topK);
+        const effectiveTopK = Math.min(Math.max(Number(topK) || 5, 5), 8);
+        selectedContextChunks = authorizedList.slice(0, effectiveTopK);
       }
     }
 

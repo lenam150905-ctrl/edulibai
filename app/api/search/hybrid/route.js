@@ -72,10 +72,10 @@ export async function GET(request) {
       });
     }
 
-    // 2. Chấm điểm & Xếp hạng BM25
+    // 2. Chấm điểm & Xếp hạng BM25 (gộp cả tiêu đề & mã tài liệu)
     const bm25Docs = chunks.map((c) => ({
       id: c.ChunkId.toString(),
-      text: c.Content,
+      text: `${c.Document.Title || ""} ${c.Document.DocumentCode || ""} ${c.Content || ""}`.trim(),
     }));
     const bm25Ranked = calculateBM25(query, bm25Docs);
 

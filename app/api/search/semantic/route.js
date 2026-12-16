@@ -97,10 +97,10 @@ export async function GET(request) {
     scoredChunks.sort((a, b) => b.similarityScore - a.similarityScore);
     const topVectorResults = scoredChunks.slice(0, topK);
 
-    // 3. BM25 Baseline: Tính điểm từ khóa đối chứng
+    // 3. BM25 Baseline: Tính điểm từ khóa đối chứng (gộp cả tiêu đề & mã tài liệu)
     const bm25Docs = chunks.map((c) => ({
       id: c.ChunkId.toString(),
-      text: c.Content,
+      text: `${c.Document.Title || ""} ${c.Document.DocumentCode || ""} ${c.Content || ""}`.trim(),
     }));
     const bm25Scores = calculateBM25(query, bm25Docs);
     const bm25ScoreMap = new Map(bm25Scores.map((item) => [item.id, Number(item.score.toFixed(4))]));

@@ -349,7 +349,19 @@ export default function SchoolDocumentsPage() {
                 </div>
                 <div>
                   <span className="text-gray-400">Định dạng file:</span>
-                  <p className="font-semibold text-gray-800">{viewingDoc.fileType} {viewingDoc.fileName && `(${viewingDoc.fileName})`}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <p className="font-semibold text-gray-800">{viewingDoc.fileType} {viewingDoc.fileName && `(${viewingDoc.fileName})`}</p>
+                    {viewingDoc.fileName && (
+                      <a
+                        href={`/api/documents/${viewingDoc.documentId}/download?mode=view`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[10px] font-bold shrink-0"
+                      >
+                        📄 Xem PDF
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <span className="text-gray-400">Số đoạn chunks:</span>

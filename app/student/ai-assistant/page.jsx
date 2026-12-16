@@ -206,15 +206,22 @@ if (!result.success) {
         body: JSON.stringify({
           message: content,
           conversationId,
-          topK: 3,
+          topK: 5,
         }),
       });
 
-      const result = await response.json();
+      const rawText = await response.text();
+      let result = null;
+      try {
+        result = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        result = null;
+      }
 
-      if (!response.ok || result.success === false) {
+      if (!response.ok || result?.success === false) {
         throw new Error(
-          result.message || "Không thể nhận câu trả lời từ trợ lý AI."
+          result?.message ||
+            `Dịch vụ AI RAG phản hồi lỗi (HTTP ${response.status}). Vui lòng thử lại sau.`
         );
       }
 
