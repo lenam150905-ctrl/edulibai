@@ -248,70 +248,9 @@ export async function POST(request) {
       };
     }
 
-    // 4. Lưu file kết quả thực nghiệm vào thư mục experiments (an toàn nếu filesystem read-only)
-    let reportFiles = { json: null, markdown: null };
-    try {
-      const expDir = path.join(process.cwd(), "experiments");
-      if (!fs.existsSync(expDir)) {
-        fs.mkdirSync(expDir, { recursive: true });
-      }
-
-      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      const jsonFilePath = path.join(
-        expDir,
-        `benchmark-results-${timestamp}.json`
-      );
-      const mdFilePath = path.join(expDir, `benchmark-report-${timestamp}.md`);
-
-      const experimentOutput = {
-        experimentDate: new Date().toISOString(),
-        datasetInfo: {
-          totalChunksInDatabase: chunks.length,
-          totalTestQueries: N,
-          evaluationDepth_K: K,
-        },
-        summaryMetrics: finalReport,
-        detailedPerQuery: results,
-      };
-
-      fs.writeFileSync(
-        jsonFilePath,
-        JSON.stringify(experimentOutput, null, 2),
-        "utf8"
-      );
-
-      const markdownContent = `# BÁO CÁO KẾT QUẢ THỰC NGHIỆM TÌM KIẾM HỌC LIỆU EDULIB AI
-*Thời gian thực hiện:* ${new Date().toLocaleString("vi-VN")}
-*Số lượng query đánh giá:* ${N} | *Độ sâu K:* ${K}
-
-## 1. Bảng đối sánh các phương pháp (Evaluation Benchmark)
-
-| Phương pháp (Method) | Precision@5 | Recall@5 | MRR | Ghi chú kỹ thuật |
-| :--- | :---: | :---: | :---: | :--- |
-| **BM25** | ${finalReport.BM25.Mean_Precision_At_5} | ${finalReport.BM25.Mean_Recall_At_5} | ${finalReport.BM25.MRR} | Baseline từ khóa truyền thống |
-| **Dense Vector** | ${finalReport.Vector.Mean_Precision_At_5} | ${finalReport.Vector.Mean_Recall_At_5} | ${finalReport.Vector.MRR} | Tìm kiếm ngữ nghĩa Cosine Similarity |
-| **Hybrid Linear** | ${finalReport.Hybrid_Linear.Mean_Precision_At_5} | ${finalReport.Hybrid_Linear.Mean_Recall_At_5} | ${finalReport.Hybrid_Linear.MRR} | Kết hợp trực tiếp 0.4*BM25 + 0.6*Vector |
-| **Hybrid RRF** | ${finalReport.Hybrid_RRF.Mean_Precision_At_5} | ${finalReport.Hybrid_RRF.Mean_Recall_At_5} | ${finalReport.Hybrid_RRF.MRR} | Reciprocal Rank Fusion (k=60) |
-| **Hybrid RRF + Reranker** | **${finalReport.Hybrid_RRF_Reranker.Mean_Precision_At_5}** | **${finalReport.Hybrid_RRF_Reranker.Mean_Recall_At_5}** | **${finalReport.Hybrid_RRF_Reranker.MRR}** | Tìm kiếm hai giai đoạn có Cross-Reranking |
-
-## 2. Kết luận khoa học
-- Phương pháp **Hybrid RRF + Reranker** đem lại chỉ số Precision@5, Recall@5 và MRR cao nhất, giải quyết hiệu quả hiện tượng bất đồng từ vựng và tối ưu trích xuất cho RAG.
-- Tệp chi tiết định dạng JSON: \`${path.basename(jsonFilePath)}\`
-`;
-
-      fs.writeFileSync(mdFilePath, markdownContent, "utf8");
-      reportFiles = {
-        json: `experiments/${path.basename(jsonFilePath)}`,
-        markdown: `experiments/${path.basename(mdFilePath)}`,
-      };
-    } catch (fsErr) {
-      console.warn("Không thể ghi file báo cáo experiments/:", fsErr.message);
-    }
-
     return NextResponse.json({
       success: true,
       message: "Chạy thực nghiệm thành công.",
-      reportFiles,
       summary: finalReport,
     });
   } catch (error) {

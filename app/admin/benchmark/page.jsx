@@ -95,8 +95,7 @@ export default function BenchmarkResearchPage() {
             Thực Nghiệm Đối Sánh Thuật Toán Truy Xuất RAG
           </h1>
           <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
-            Kiểm thử đồng thời 5 kiến trúc tìm kiếm trên tập Ground Truth học liệu thực tế trong SQL Server.
-            Đo lường độ chính xác và xuất dữ liệu báo cáo dạng JSON & Markdown.
+            Kiểm thử đồng thời 5 kiến trúc tìm kiếm trên tập Ground Truth học liệu thực tế trong cơ sở dữ liệu.
           </p>
         </div>
         <button
@@ -125,22 +124,14 @@ export default function BenchmarkResearchPage() {
       {/* KẾT QUẢ THỰC NGHIỆM */}
       {benchmarkResult ? (
         <div className="space-y-6">
-          {/* THÔNG BÁO XUẤT FILE THÀNH CÔNG */}
+          {/* THÔNG BÁO HOÀN TẤT THỰC NGHIỆM */}
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <span className="text-xl shrink-0">📄</span>
+              <span className="text-xl shrink-0">📊</span>
               <div className="min-w-0">
                 <h3 className="text-xs font-bold text-emerald-900">
-                  {benchmarkResult.reportFiles?.json
-                    ? "Đã tự động xuất 2 tệp báo cáo NCKH vào thư mục experiments/"
-                    : "Đã hoàn tất tính toán đối sánh 5 thuật toán"}
+                  Đã hoàn tất tính toán đối sánh 5 thuật toán
                 </h3>
-                {benchmarkResult.reportFiles?.json && (
-                  <p className="text-[11px] text-emerald-700 mt-0.5 break-all">
-                    Tệp dữ liệu: <code className="font-mono bg-emerald-100/60 px-1 py-0.5 rounded">{benchmarkResult.reportFiles?.json}</code> |{" "}
-                    Tệp báo cáo: <code className="font-mono bg-emerald-100/60 px-1 py-0.5 rounded">{benchmarkResult.reportFiles?.markdown}</code>
-                  </p>
-                )}
               </div>
             </div>
             <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full shrink-0">
