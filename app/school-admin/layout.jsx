@@ -239,6 +239,26 @@ function SchoolAdminLayoutContent({ children }) {
                 ✕
               </button>
             </div>
+            {/* Thông tin trường trực thuộc trên mobile/tablet */}
+            <div
+              className="xl:hidden flex items-center gap-2 border rounded-xl px-3 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: isDark ? "#1e1b18" : "#fff7ed",
+                borderColor: isDark ? "#78350f" : "#fed7aa",
+                color: isDark ? "#fed7aa" : "#7c2d12",
+              }}
+            >
+              <span className="text-base shrink-0">🎓</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate">
+                  {currentUser?.School?.SchoolName || t("Đang kết nối trường học...", "Connecting school...")}
+                </div>
+                <div className="text-[10px] opacity-80">
+                  {t("Mã trường", "School code")}: {currentUser?.School?.SchoolCode || "CODE"}
+                </div>
+              </div>
+            </div>
+
             <nav className="space-y-1.5">
               {navItems.map((item) => {
                 const isActive = pathname === item.href;

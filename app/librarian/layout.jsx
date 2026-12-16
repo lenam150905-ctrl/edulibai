@@ -209,6 +209,28 @@ function LibrarianLayoutContent({ children }) {
               </button>
             </div>
 
+            {/* Thông tin trường trực thuộc trên mobile */}
+            <div
+              className="md:hidden flex items-center gap-2 border rounded-xl px-3 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: isDark ? "#172554" : "#eff6ff",
+                borderColor: isDark ? "#1e40af" : "#bfdbfe",
+                color: isDark ? "#93c5fd" : "#1e40af",
+              }}
+            >
+              <span className="text-base shrink-0">🏛️</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate">
+                  {currentUser?.School?.SchoolName || "EduLib University"}
+                </div>
+                {currentUser?.School?.SchoolCode && (
+                  <div className="text-[10px] opacity-80">
+                    {t("Mã trường", "School code")}: {currentUser.School.SchoolCode}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Vòng lặp vẽ Menu */}
             <nav className="space-y-1.5">
               {navItems.map((item) => {

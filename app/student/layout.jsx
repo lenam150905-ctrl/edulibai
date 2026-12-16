@@ -382,6 +382,26 @@ function StudentLayoutContent({ children }) {
               </button>
             </div>
 
+            {/* Thông tin trường trực thuộc trên mobile/tablet */}
+            <div
+              className="xl:hidden flex items-center gap-2 border rounded-xl px-3 py-2 mb-2 text-xs font-semibold"
+              style={{
+                color: isDark ? "#dbeafe" : "#1e3a8a",
+                backgroundColor: isDark ? "#172554" : "#eff6ff",
+                borderColor: isDark ? "#1e40af" : "#bfdbfe",
+              }}
+            >
+              <span className="text-base shrink-0">🎓</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate">
+                  {currentUser?.School?.SchoolName || "EduLib University"}
+                </div>
+                <div className="text-[10px] opacity-80">
+                  {t("Mã trường", "School code")}: {currentUser?.School?.SchoolCode || "SINH VIÊN"}
+                </div>
+              </div>
+            </div>
+
             {navItems.map((item) => {
               const isActive =
                 item.href === "/student"
