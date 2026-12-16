@@ -191,9 +191,16 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: currentQ, topK: 3 }),
       });
-      const json = await res.json();
 
-      if (json.success) {
+      const rawText = await res.text();
+      let json = null;
+      try {
+        json = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        json = null;
+      }
+
+      if (json?.success) {
         setAiMessages((prev) => [
           ...prev,
           {
@@ -204,11 +211,16 @@ function UnifiedSearchContent({ basePath = "/admin" }) {
           },
         ]);
       } else {
+        const fallbackMsg =
+          json?.message ||
+          (!res.ok
+            ? `Dịch vụ AI RAG phản hồi lỗi (HTTP ${res.status}). Vui lòng thử lại sau.`
+            : "Không thể sinh câu trả lời lúc này.");
         setAiMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: `⚠️ ${json.message || "Không thể sinh câu trả lời lúc này."}`,
+            content: `⚠️ ${fallbackMsg}`,
             timestamp: new Date().toLocaleTimeString(),
           },
         ]);
