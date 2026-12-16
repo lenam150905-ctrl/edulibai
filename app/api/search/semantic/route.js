@@ -56,10 +56,11 @@ export async function GET(request) {
           select: {
             ModelName: true,
             Dimension: true,
-            VectorData: true,
           },
+          take: 1,
         },
       },
+      orderBy: { ChunkId: "desc" },
     });
 
     if (chunks.length === 0) {
@@ -71,14 +72,42 @@ export async function GET(request) {
       });
     }
 
-    // 2. Vector Search: Tính Cosine Similarity
+    // 2. BM25 Baseline: Tính điểm từ khóa đối chứng (ưu tiên tiêu đề & mã tài liệu)
+    const bm25Docs = chunks.map((c) => {
+      const title = c.Document.Title || "";
+      const code = c.Document.DocumentCode || "";
+      return {
+        id: c.ChunkId.toString(),
+        text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
+      };
+    });
+    const bm25Scores = calculateBM25(query, bm25Docs);
+    const bm25ScoreMap = new Map(bm25Scores.map((item) => [item.id, Number(item.score.toFixed(4))]));
+
+    // 3. Vector Search: Chỉ tải VectorData cho tập ứng viên (tối đa 60 top BM25 + 20 mới nhất có Embedding)
+    const candidateSet = new Set(bm25Scores.slice(0, 60).map((item) => item.id));
+    for (const c of chunks) {
+      if (candidateSet.size >= 80) break;
+      if (c.Embedding && c.Embedding.length > 0) {
+        candidateSet.add(c.ChunkId.toString());
+      }
+    }
+    const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));
+    const candidateEmbeddings =
+      candidateIds.length > 0
+        ? await prisma.embedding.findMany({
+            where: { ChunkId: { in: candidateIds } },
+            select: { ChunkId: true, VectorData: true },
+          })
+        : [];
+    const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
     const queryVector = await generateQueryVectorForChunks(query, chunks);
 
-    const scoredChunks = chunks
-      .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)
-      .map((chunk) => {
-        const rawBytes = chunk.Embedding[0].VectorData;
-        const chunkVector = bufferToFloatArray(rawBytes);
+    const scoredChunks = candidateEmbeddings
+      .map((emb) => {
+        const chunk = chunkMap.get(emb.ChunkId.toString());
+        if (!chunk) return null;
+        const chunkVector = bufferToFloatArray(emb.VectorData);
         const similarity = cosineSimilarity(queryVector, chunkVector);
 
         return {
@@ -91,19 +120,12 @@ export async function GET(request) {
           content: chunk.Content,
           similarityScore: Number(similarity.toFixed(4)),
         };
-      });
+      })
+      .filter(Boolean);
 
     // Sắp xếp theo Cosine Similarity giảm dần
     scoredChunks.sort((a, b) => b.similarityScore - a.similarityScore);
     const topVectorResults = scoredChunks.slice(0, topK);
-
-    // 3. BM25 Baseline: Tính điểm từ khóa đối chứng (gộp cả tiêu đề & mã tài liệu)
-    const bm25Docs = chunks.map((c) => ({
-      id: c.ChunkId.toString(),
-      text: `${c.Document.Title || ""} ${c.Document.DocumentCode || ""} ${c.Content || ""}`.trim(),
-    }));
-    const bm25Scores = calculateBM25(query, bm25Docs);
-    const bm25ScoreMap = new Map(bm25Scores.map((item) => [item.id, Number(item.score.toFixed(4))]));
 
     // Gán thêm điểm BM25 vào kết quả trả về để tiện đối chiếu NCKH
     const finalData = topVectorResults.map((item) => ({

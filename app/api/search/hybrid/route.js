@@ -155,8 +155,19 @@ export async function GET(request) {
         };
       });
     } else {
-      // Hợp nhất thứ hạng bằng RRF (k = 60)
+      // Hợp nhất thứ hạng bằng RRF (k = 60) + ưu tiên tài liệu có tiêu đề khớp cụm từ truy vấn
       const rrfResults = calculateRRF(bm25Ranked, vectorScored, 60);
+      const normQuery = query.toLowerCase().trim();
+      if (normQuery.length >= 3) {
+        for (const item of rrfResults) {
+          const orig = chunkMap.get(item.id);
+          const normTitle = (orig?.Document?.Title || "").toLowerCase();
+          if (normTitle.includes(normQuery)) {
+            item.rrfScore += 0.03;
+          }
+        }
+        rrfResults.sort((a, b) => b.rrfScore - a.rrfScore);
+      }
       finalData = rrfResults.slice(0, topK).map((item, idx) => {
         const originalChunk = chunkMap.get(item.id);
         return {
