@@ -316,7 +316,7 @@ export default function PersonalPage() {
 
                         <Link
                           href={`/student/documents/${document.DocumentId}`}
-                          className="line-clamp-2 block min-h-10 text-sm font-bold leading-5 text-gray-800 dark:text-slate-100 transition hover:text-blue-600"
+                          className="line-clamp-2 block min-h-10 text-sm font-bold leading-5 text-gray-800 dark:text-slate-100 transition hover:text-blue-600 dark:hover:text-blue-300"
                         >
                           {document.Title}
                         </Link>
@@ -395,7 +395,7 @@ export default function PersonalPage() {
                       <div>
                         <Link
                           href={`/student/documents/${document.DocumentId}`}
-                          className="line-clamp-2 text-base font-bold text-gray-800 dark:text-slate-100 hover:text-blue-600"
+                          className="line-clamp-2 text-base font-bold text-gray-800 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-300"
                         >
                           {document.Title}
                         </Link>
@@ -413,7 +413,7 @@ export default function PersonalPage() {
                               ? ` / ${document.PageCount}`
                               : ""}
                           </span>
-                          <span className="font-bold text-blue-600">
+                          <span className="font-bold text-blue-600 dark:text-blue-400">
                             {progress}%
                           </span>
                         </div>

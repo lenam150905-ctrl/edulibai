@@ -190,7 +190,7 @@ export default function StudentDocumentDetailPage() {
       <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
         <Link
           href="/student/documents"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Quay lại kho học liệu
         </Link>
@@ -273,7 +273,7 @@ export default function StudentDocumentDetailPage() {
       <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
         <Link
           href="/student/documents"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Quay lại kho học liệu
         </Link>
@@ -304,7 +304,7 @@ export default function StudentDocumentDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/student/documents"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Quay lại kho học liệu
         </Link>
