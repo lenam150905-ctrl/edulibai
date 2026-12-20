@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/Toast";
 import DocumentProcessingModal from "@/components/DocumentProcessingModal";
+import DocumentAuthorsEditor from "@/components/DocumentAuthorsEditor";
 
 export default function SchoolDocumentsPage() {
   const toast = useToast();
   const [documents, setDocuments] = useState([]);
+  const [licenses, setLicenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -22,6 +24,7 @@ export default function SchoolDocumentsPage() {
     description: "",
     visibility: "SCHOOL",
     status: "ACTIVE",
+    licenseId: "",
   });
 
   // Modal Xem chi tiết
@@ -48,6 +51,12 @@ export default function SchoolDocumentsPage() {
 
   useEffect(() => {
     fetchDocuments();
+    fetch("/api/admin/licenses?activeOnly=1")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setLicenses(json.data || []);
+      })
+      .catch((err) => console.error(err));
   }, []);
 
   const handleToggleVisibility = async (documentId, currentVisibility) => {
@@ -77,6 +86,7 @@ export default function SchoolDocumentsPage() {
       description: doc.description || "",
       visibility: doc.visibility || "SCHOOL",
       status: doc.status || "ACTIVE",
+      licenseId: doc.license?.licenseId || "",
     });
   };
 
@@ -312,8 +322,8 @@ export default function SchoolDocumentsPage() {
 
       {/* MODAL XEM CHI TIẾT */}
       {viewingDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto my-auto">
             <div className="flex justify-between items-start border-b border-gray-100 pb-3">
               <div>
                 <span className="text-[10px] font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
@@ -339,7 +349,19 @@ export default function SchoolDocumentsPage() {
                 </div>
                 <div>
                   <span className="text-gray-400">Định dạng file:</span>
-                  <p className="font-semibold text-gray-800">{viewingDoc.fileType} {viewingDoc.fileName && `(${viewingDoc.fileName})`}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <p className="font-semibold text-gray-800">{viewingDoc.fileType} {viewingDoc.fileName && `(${viewingDoc.fileName})`}</p>
+                    {viewingDoc.fileName && (
+                      <a
+                        href={`/api/documents/${viewingDoc.documentId}/download?mode=view`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[10px] font-bold shrink-0"
+                      >
+                        📄 Xem PDF
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <span className="text-gray-400">Số đoạn chunks:</span>
@@ -350,6 +372,19 @@ export default function SchoolDocumentsPage() {
                   <p className="font-semibold text-gray-800">{viewingDoc.uploader?.fullName || "—"}</p>
                 </div>
               </div>
+
+              <DocumentAuthorsEditor
+                documentId={viewingDoc.documentId}
+                initialAuthors={viewingDoc.authors || []}
+                onSaved={(nextAuthors) => {
+                  setViewingDoc((prev) => (prev ? { ...prev, authors: nextAuthors } : null));
+                  setDocuments((prev) =>
+                    prev.map((d) =>
+                      d.documentId === viewingDoc.documentId ? { ...d, authors: nextAuthors } : d
+                    )
+                  );
+                }}
+              />
 
               <div>
                 <span className="font-semibold text-gray-600">Mô tả tóm tắt:</span>
@@ -444,6 +479,24 @@ export default function SchoolDocumentsPage() {
                     <option value="INACTIVE">INACTIVE (Tạm ẩn)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Gói bản quyền / License (Quyền RAG & Tải)
+                </label>
+                <select
+                  value={editForm.licenseId}
+                  onChange={(e) => setEditForm({ ...editForm, licenseId: e.target.value })}
+                  className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
+                >
+                  <option value="">-- Mặc định (Cho phép RAG & Tải) --</option>
+                  {licenses.map((lic) => (
+                    <option key={lic.licenseId} value={lic.licenseId}>
+                      {lic.licenseName} ({lic.canUseForRAG ? "RAG: Có" : "RAG: Cấm"} | {lic.canDownload ? (lic.canShare ? "Tải: Mọi trường" : "Tải: Chỉ nội bộ") : "Tải: Cấm"})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">

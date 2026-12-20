@@ -1,3 +1,4 @@
+import { notifyUserChange } from "@/lib/notifications/notify";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
@@ -105,6 +106,13 @@ export async function PATCH(request, { params }) {
       }
 
       return userUpdate;
+    });
+
+    await notifyUserChange({
+      action: passwordHash ? 'PASSWORD_RESET' : finalIsActive !== undefined ? 'STATUS_CHANGE' : 'UPDATE',
+      targetUser: updated,
+      performedBy: user,
+      details: finalIsActive !== undefined ? (finalIsActive ? 'Mở khóa tài khoản' : 'Khóa tài khoản') : (roleCode ? `Gán vai trò: ${roleCode}` : 'Cập nhật hồ sơ'),
     });
 
     return NextResponse.json({

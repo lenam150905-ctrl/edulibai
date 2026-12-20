@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
+import { notifyBorrowRequest } from "@/lib/notifications/notify";
 
 function serializeBigInt(data) {
   return JSON.parse(
@@ -156,6 +157,20 @@ export async function POST(request) {
         Reason: reason?.trim() || "Phục vụ mục đích học tập và nghiên cứu",
         Status: "PENDING",
       },
+    });
+
+    const requesterUser = await prisma.user.findUnique({
+      where: { UserId: currentUserId },
+      select: { FullName: true, Username: true },
+    });
+
+    await notifyBorrowRequest({
+      action: "CREATED",
+      documentTitle: document.Title,
+      ownerSchoolId: document.SchoolId,
+      requesterUserId: currentUserId,
+      requesterSchoolId,
+      requesterName: requesterUser?.FullName || requesterUser?.Username || "Sinh viên",
     });
 
     return NextResponse.json({

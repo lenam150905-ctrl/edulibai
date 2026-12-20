@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 
-export default function ActivityHistoryPage({ roleType = "super-admin" }) {
+function ActivityHistoryContent({ roleType = "super-admin" }) {
   const toast = useToast();
   const searchParams = useSearchParams();
   const schoolIdParam = searchParams.get("schoolId") || "all";
@@ -470,5 +470,13 @@ export default function ActivityHistoryPage({ roleType = "super-admin" }) {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ActivityHistoryPage(props) {
+  return (
+    <Suspense fallback={null}>
+      <ActivityHistoryContent {...props} />
+    </Suspense>
   );
 }

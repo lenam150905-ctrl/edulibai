@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
   calculateBM25,
   calculateRRF,
 } from "@/lib/search/vector-utils";
-import { getQueryEmbedding } from "@/lib/search/embedder";
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
 
 export async function GET(request) {
   try {
@@ -16,6 +16,7 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const query = (searchParams.get("q") || "").trim();
+    const mode = (searchParams.get("mode") || "hybrid").toLowerCase();
     const topK = Math.min(
       20,
       Math.max(1, Number.parseInt(searchParams.get("topK") || "5", 10) || 5)
@@ -30,7 +31,7 @@ export async function GET(request) {
       });
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Truy vấn các chunk hợp lệ theo phạm vi trường và trạng thái ACTIVE
     const chunks = await prisma.documentChunk.findMany({
@@ -54,12 +55,13 @@ export async function GET(request) {
         },
         Embedding: {
           select: {
-            VectorData: true,
             ModelName: true,
             Dimension: true,
           },
+          take: 1,
         },
       },
+      orderBy: { ChunkId: "desc" },
     });
 
     if (chunks.length === 0) {
@@ -71,60 +73,120 @@ export async function GET(request) {
       });
     }
 
-    // 2. Chấm điểm & Xếp hạng BM25
-    const bm25Docs = chunks.map((c) => ({
-      id: c.ChunkId.toString(),
-      text: c.Content,
-    }));
-    const bm25Ranked = calculateBM25(query, bm25Docs);
-
-    // 3. Chấm điểm & Xếp hạng Vector Search
-    const referenceEmbedding = chunks.find(
-      (chunk) => chunk.Embedding && chunk.Embedding.length > 0
-    )?.Embedding?.[0];
-
-    const queryVector = referenceEmbedding
-      ? await getQueryEmbedding(query, referenceEmbedding)
-      : null;
-
-    const vectorScored = queryVector
-      ? chunks
-          .filter(
-            (chunk) =>
-              chunk.Embedding?.[0]?.Dimension === referenceEmbedding.Dimension
-          )
-          .map((chunk) => ({
-            id: chunk.ChunkId.toString(),
-            similarity: cosineSimilarity(
-              queryVector,
-              bufferToFloatArray(chunk.Embedding[0].VectorData)
-            ),
-          }))
-          .sort((a, b) => b.similarity - a.similarity)
-      : [];
-
-    // 4. Hợp nhất thứ hạng bằng RRF (k = 60)
-    const rrfResults = calculateRRF(bm25Ranked, vectorScored, 60);
-
-    // 5. Kết hợp thông tin chi tiết và trả về Top-K
-    const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
-
-    const finalData = rrfResults.slice(0, topK).map((item, idx) => {
-      const originalChunk = chunkMap.get(item.id);
+    // 2. Chấm điểm & Xếp hạng BM25 (ưu tiên tiêu đề & mã tài liệu)
+    const bm25Docs = chunks.map((c) => {
+      const title = c.Document.Title || "";
+      const code = c.Document.DocumentCode || "";
       return {
-        rank: idx + 1,
-        chunkId: item.id,
-        documentId: originalChunk.DocumentId.toString(),
-        documentCode: originalChunk.Document.DocumentCode,
-        documentTitle: originalChunk.Document.Title,
-        pageNumber: originalChunk.PageNumber,
-        chunkIndex: originalChunk.ChunkIndex,
-        content: originalChunk.Content,
-        rrfScore: item.rrfScore,
-        bm25Rank: item.bm25Rank,
-        vectorRank: item.vectorRank,
+        id: c.ChunkId.toString(),
+        text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
       };
     });
+    const bm25Ranked = calculateBM25(query, bm25Docs);
+
+    // 3. Chấm điểm & Xếp hạng Vector Search (chỉ tải VectorData cho tập ứng viên để tránh lag DB)
+    let vectorScored = [];
+    if (mode !== "bm25") {
+      const candidateSet = new Set(bm25Ranked.slice(0, 60).map((item) => item.id));
+      for (const c of chunks) {
+        if (candidateSet.size >= 80) break;
+        if (c.Embedding && c.Embedding.length > 0) {
+          candidateSet.add(c.ChunkId.toString());
+        }
+      }
+      const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));
+      const candidateEmbeddings =
+        candidateIds.length > 0
+          ? await prisma.embedding.findMany({
+              where: { ChunkId: { in: candidateIds } },
+              select: { ChunkId: true, VectorData: true },
+            })
+          : [];
+
+      const queryVector = await generateQueryVectorForChunks(query, chunks);
+      vectorScored = candidateEmbeddings
+        .map((emb) => {
+          const chunkVector = bufferToFloatArray(emb.VectorData);
+          return {
+            id: emb.ChunkId.toString(),
+            similarity: cosineSimilarity(queryVector, chunkVector),
+          };
+        })
+        .filter((item) => item.similarity > 0.1);
+      vectorScored.sort((a, b) => b.similarity - a.similarity);
+    }
+
+    // 4. Chọn kết quả theo thuật toán yêu cầu
+    const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
+    let finalData = [];
+
+    if (mode === "bm25") {
+      finalData = bm25Ranked.slice(0, topK).map((item, idx) => {
+        const originalChunk = chunkMap.get(item.id);
+        return {
+          rank: idx + 1,
+          chunkId: item.id,
+          documentId: originalChunk.DocumentId.toString(),
+          documentCode: originalChunk.Document.DocumentCode,
+          title: originalChunk.Document.Title,
+          documentTitle: originalChunk.Document.Title,
+          pageNumber: originalChunk.PageNumber,
+          chunkIndex: originalChunk.ChunkIndex,
+          content: originalChunk.Content,
+          score: Number((item.score || 0).toFixed(4)),
+          bm25Rank: idx + 1,
+        };
+      });
+    } else if (mode === "vector") {
+      finalData = vectorScored.slice(0, topK).map((item, idx) => {
+        const originalChunk = chunkMap.get(item.id);
+        return {
+          rank: idx + 1,
+          chunkId: item.id,
+          documentId: originalChunk.DocumentId.toString(),
+          documentCode: originalChunk.Document.DocumentCode,
+          title: originalChunk.Document.Title,
+          documentTitle: originalChunk.Document.Title,
+          pageNumber: originalChunk.PageNumber,
+          chunkIndex: originalChunk.ChunkIndex,
+          content: originalChunk.Content,
+          score: Number((item.similarity || 0).toFixed(4)),
+          vectorRank: idx + 1,
+        };
+      });
+    } else {
+      // Hợp nhất thứ hạng bằng RRF (k = 60) + ưu tiên tài liệu có tiêu đề khớp cụm từ truy vấn
+      const rrfResults = calculateRRF(bm25Ranked, vectorScored, 60);
+      const normQuery = query.toLowerCase().trim();
+      if (normQuery.length >= 3) {
+        for (const item of rrfResults) {
+          const orig = chunkMap.get(item.id);
+          const normTitle = (orig?.Document?.Title || "").toLowerCase();
+          if (normTitle.includes(normQuery)) {
+            item.rrfScore += 0.03;
+          }
+        }
+        rrfResults.sort((a, b) => b.rrfScore - a.rrfScore);
+      }
+      finalData = rrfResults.slice(0, topK).map((item, idx) => {
+        const originalChunk = chunkMap.get(item.id);
+        return {
+          rank: idx + 1,
+          chunkId: item.id,
+          documentId: originalChunk.DocumentId.toString(),
+          documentCode: originalChunk.Document.DocumentCode,
+          title: originalChunk.Document.Title,
+          documentTitle: originalChunk.Document.Title,
+          pageNumber: originalChunk.PageNumber,
+          chunkIndex: originalChunk.ChunkIndex,
+          content: originalChunk.Content,
+          score: Number((item.rrfScore || 0).toFixed(4)),
+          rrfScore: item.rrfScore,
+          bm25Rank: item.bm25Rank,
+          vectorRank: item.vectorRank,
+        };
+      });
+    }
 
     return NextResponse.json({
       success: true,

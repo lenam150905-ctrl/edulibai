@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 
 export async function GET(request) {
   try {
@@ -12,6 +12,7 @@ export async function GET(request) {
     const documentTypeId = searchParams.get("documentTypeId");
     const publicationYear = searchParams.get("publicationYear");
     const visibility = searchParams.get("visibility");
+    const tag = (searchParams.get("tag") || "").trim();
     const sortBy = searchParams.get("sortBy") || "relevance";
 
     const page = Math.max(
@@ -34,7 +35,7 @@ export async function GET(request) {
       );
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // Xây dựng mệnh đề WHERE linh hoạt
     const where = {
@@ -44,16 +45,32 @@ export async function GET(request) {
 
     // Điều kiện tìm kiếm từ khóa
     if (query) {
-      where.OR = [
-        { Title: { contains: query } },
-        { Description: { contains: query } },
-        { Publisher: { contains: query } },
+      where.AND = [
+        {
+          OR: [
+            { Title: { contains: query, mode: "insensitive" } },
+            { DocumentCode: { contains: query, mode: "insensitive" } },
+            { Description: { contains: query, mode: "insensitive" } },
+            { Publisher: { contains: query, mode: "insensitive" } },
+          ],
+        },
       ];
     }
 
     // Bộ lọc theo loại tài liệu
     if (documentTypeId) {
       where.DocumentTypeId = BigInt(documentTypeId);
+    }
+
+    // Bộ lọc theo Tag
+    if (tag) {
+      where.DocumentTag = {
+        some: {
+          Tag: {
+            TagName: { contains: tag, mode: "insensitive" },
+          },
+        },
+      };
     }
 
     // Bộ lọc theo năm xuất bản

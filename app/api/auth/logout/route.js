@@ -6,8 +6,10 @@ export async function POST() {
     message: "Đăng xuất thành công",
   });
 
-  response.cookies.delete("access_token");
-  response.cookies.delete("refresh_token");
+  response.cookies.delete({ name: "access_token", path: "/" });
+  response.cookies.delete({ name: "accessToken", path: "/" });
+  response.cookies.delete({ name: "refresh_token", path: "/" });
+  response.cookies.delete({ name: "refresh_token", path: "/api/auth" });
 
   return response;
 }

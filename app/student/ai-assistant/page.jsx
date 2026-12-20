@@ -62,10 +62,11 @@ export default function AIAssistantPage() {
   const [error, setError] = useState("");
   const [selectedDocument, setSelectedDocument] = useState("");
   const [retryQuestion, setRetryQuestion] = useState("");
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const chatContainerRef = useRef(null);
   const questionRef = useRef(null);
-  const tempIdRef = useRef(0);
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -103,7 +104,14 @@ export default function AIAssistantPage() {
   }, [loadHistory]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages, loading]);
 
   async function restoreChat(chat) {
@@ -176,7 +184,7 @@ if (!result.success) {
     if (!content || loading) return;
 
     const userMessage = {
-      id: `temp-user-${++tempIdRef.current}`,
+      id: `temp-user-${crypto.randomUUID()}`,
       role: "user",
       content,
       citations: [],
@@ -198,15 +206,22 @@ if (!result.success) {
         body: JSON.stringify({
           message: content,
           conversationId,
-          topK: 3,
+          topK: 5,
         }),
       });
 
-      const result = await response.json();
+      const rawText = await response.text();
+      let result = null;
+      try {
+        result = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        result = null;
+      }
 
-      if (!response.ok || result.success === false) {
+      if (!response.ok || result?.success === false) {
         throw new Error(
-          result.message || "Không thể nhận câu trả lời từ trợ lý AI."
+          result?.message ||
+            `Dịch vụ AI RAG phản hồi lỗi (HTTP ${response.status}). Vui lòng thử lại sau.`
         );
       }
 
@@ -245,7 +260,7 @@ if (!result.success) {
       setMessages((previous) => [
         ...previous,
         {
-          id: String(result.messageId ?? `temp-ai-${++tempIdRef.current}`),
+          id: String(result.messageId ?? `temp-ai-${Date.now()}`),
           role: "assistant",
           content: answer,
           citations: result.citations ?? result.sources ?? [],
@@ -263,10 +278,22 @@ if (!result.success) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-800">
-      <div className="mx-auto flex min-h-screen max-w-[1500px]">
+    <div className="relative bg-slate-50 text-slate-800 rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-[1500px]">
+        {mobileHistoryOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/40 md:hidden"
+            onClick={() => setMobileHistoryOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
         {/* Sidebar */}
-        <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white p-5 md:flex">
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 w-72 shrink-0 flex-col border-r border-slate-200 bg-white p-5 transition-transform duration-200 md:static md:z-auto md:flex md:translate-x-0 ${
+            mobileHistoryOpen ? "flex translate-x-0" : "hidden -translate-x-full"
+          }`}
+        >
           <Link
             href="/student"
             className="mb-7 flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-indigo-700"
@@ -369,14 +396,25 @@ if (!result.success) {
 
         {/* Chat area */}
         <section className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-4 md:px-8">
-            <div className="min-w-0">
-              <h2 className="font-bold text-slate-900">
-                Trợ lý học tập RAG AI
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Hỏi đáp dựa trên học liệu
-              </p>
+          <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-4 md:px-8">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileHistoryOpen(true)}
+                className="md:hidden shrink-0 rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                aria-label="Mở lịch sử trò chuyện"
+                title="Lịch sử trò chuyện"
+              >
+                <MessageSquare size={17} />
+              </button>
+              <div className="min-w-0">
+                <h2 className="font-bold text-slate-900 truncate">
+                  Trợ lý học tập RAG AI
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 truncate">
+                  Hỏi đáp dựa trên học liệu
+                </p>
+              </div>
             </div>
 
             <button
@@ -390,7 +428,10 @@ if (!result.success) {
             </button>
           </header>
 
-          <div className="flex flex-1 flex-col overflow-y-auto px-4 py-6 md:px-10">
+          <div
+            ref={chatContainerRef}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 md:px-10"
+          >
             {messages.length === 0 ? (
               <div className="m-auto w-full max-w-3xl py-10">
                 <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-indigo-100 text-indigo-700">
@@ -595,6 +636,6 @@ if (!result.success) {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

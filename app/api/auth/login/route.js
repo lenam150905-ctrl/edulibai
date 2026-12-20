@@ -88,9 +88,14 @@ const refreshToken = await createRefreshToken(user);
     })),
   },
 });
+const proto = request.headers.get("x-forwarded-proto");
+const isHttps = proto
+  ? proto.split(",")[0].trim() === "https"
+  : request.nextUrl?.protocol === "https:" || request.url.startsWith("https://");
+
 response.cookies.set("access_token", accessToken, {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: isHttps,
   sameSite: "lax",
   path: "/",
   maxAge: 60 * 15,
@@ -98,7 +103,7 @@ response.cookies.set("access_token", accessToken, {
 
 response.cookies.set("refresh_token", refreshToken, {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: isHttps,
   sameSite: "lax",
   path: "/api/auth",
   maxAge: 60 * 60 * 24 * 7,

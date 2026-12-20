@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
+import {
+  processDocumentPipeline,
+  processDocumentsQueue,
+} from "@/lib/rag/document-processor";
 
 // Định nghĩa 7 bước trong quy trình xử lý học liệu (Mục 5 trong đặc tả P2)
 export const PROCESSING_STEPS = [
@@ -158,7 +162,29 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { documentId, action } = body;
+    const { documentId, action, limit = 20 } = body;
+
+    if (action === "PROCESS_PENDING") {
+      const pendingList = await prisma.documentProcessing.findMany({
+        where: {
+          Status: "PENDING",
+          ...(!isSuperAdmin && user.schoolId
+            ? { Document: { SchoolId: BigInt(user.schoolId) } }
+            : {}),
+        },
+        orderBy: { ProcessingId: "asc" },
+        take: Math.min(50, Math.max(1, Number(limit) || 20)),
+        select: { DocumentId: true },
+      });
+
+      const docIds = [...new Set(pendingList.map((p) => p.DocumentId))];
+      const results = await processDocumentsQueue(docIds);
+      return NextResponse.json({
+        success: true,
+        message: `Đã xử lý ${results.filter((r) => r.success).length}/${docIds.length} tài liệu đang chờ.`,
+        data: results,
+      });
+    }
 
     if (!documentId) {
       return NextResponse.json(
@@ -171,9 +197,7 @@ export async function POST(request) {
 
     const document = await prisma.document.findUnique({
       where: { DocumentId: docId },
-      include: {
-        DocumentFile: { where: { IsActive: true }, take: 1 },
-      },
+      select: { DocumentId: true, SchoolId: true },
     });
 
     if (!document) {
@@ -190,70 +214,12 @@ export async function POST(request) {
       );
     }
 
-    // Tìm bản ghi processing gần nhất
-    const existing = await prisma.documentProcessing.findFirst({
-      where: { DocumentId: docId },
-      orderBy: { ProcessingId: "desc" },
-    });
-
-    const now = new Date();
-    let updatedProcessing;
-
-    if (existing) {
-      // Cập nhật lại bản ghi với RetryCount tăng thêm 1
-      updatedProcessing = await prisma.documentProcessing.update({
-        where: { ProcessingId: existing.ProcessingId },
-        data: {
-          Status: "COMPLETED",
-          CurrentStep: "STEP_7_READY",
-          ErrorMessage: null,
-          StartedAt: existing.StartedAt || now,
-          CompletedAt: now,
-          RetryCount: existing.RetryCount + 1,
-        },
-      });
-    } else {
-      // Tạo mới bản ghi
-      updatedProcessing = await prisma.documentProcessing.create({
-        data: {
-          DocumentId: docId,
-          Status: "COMPLETED",
-          CurrentStep: "STEP_7_READY",
-          ErrorMessage: null,
-          StartedAt: now,
-          CompletedAt: now,
-          RetryCount: 1,
-        },
-      });
-    }
-
-    // Đảm bảo có ít nhất 1 chunk mẫu nếu tài liệu chưa được chia đoạn
-    const existingChunkCount = await prisma.documentChunk.count({
-      where: { DocumentId: docId },
-    });
-
-    if (existingChunkCount === 0) {
-      await prisma.documentChunk.create({
-        data: {
-          DocumentId: docId,
-          ChunkIndex: 0,
-          Content: `${document.Title}. Nội dung học liệu đã được trích xuất và làm sạch tự động. Sẵn sàng phục vụ hỏi đáp và tìm kiếm thông minh.`,
-          PageNumber: 1,
-          TokenCount: 120,
-        },
-      });
-    }
+    const result = await processDocumentPipeline(docId);
 
     return NextResponse.json({
       success: true,
-      message: "Đã kích hoạt và hoàn tất chu trình 7 bước xử lý học liệu thành công!",
-      data: {
-        documentId: document.DocumentId.toString(),
-        status: updatedProcessing.Status,
-        currentStep: updatedProcessing.CurrentStep,
-        retryCount: updatedProcessing.RetryCount,
-        completedAt: updatedProcessing.CompletedAt?.toISOString(),
-      },
+      message: "Đã hoàn tất chu trình 7 bước trích xuất, chia đoạn và tạo Embedding!",
+      data: result,
     });
   } catch (error) {
     if (error.message === "UNAUTHORIZED") {

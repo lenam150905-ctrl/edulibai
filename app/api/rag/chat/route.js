@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
@@ -10,7 +10,8 @@ import {
 } from "@/lib/search/vector-utils";
 import { filterChunksForRAG } from "@/lib/rag/rag-access";
 import { generateRAGAnswer, isSmallTalk } from "@/lib/rag/llm-client";
-import { getQueryEmbedding } from "@/lib/search/embedder";
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
+import { moderateChatPrompt } from "@/lib/moderation/content-guard";
 
 export async function POST(request) {
   try {
@@ -26,7 +27,21 @@ export async function POST(request) {
       );
     }
 
-    const schoolFilter = buildSchoolFilter(user);
+    // Kiểm duyệt nguyên tắc cộng đồng trước khi truy xuất & gọi LLM
+    const moderationResult = moderateChatPrompt(query);
+    if (!moderationResult.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          moderationBlocked: true,
+          category: moderationResult.category,
+          message: moderationResult.reason,
+        },
+        { status: 400 }
+      );
+    }
+
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Quản lý Conversation & Kiểm tra bảo mật đa trường
     let activeConversation = null;
@@ -50,12 +65,10 @@ export async function POST(request) {
         );
       }
 
-      // Chỉ chủ sở hữu hoặc admin mới được đọc hội thoại này
+      // Kiểm tra quyền sở hữu (chỉ chủ sở hữu hoặc Super Admin mới được truy cập hội thoại)
       const isOwner = activeConversation.UserId.toString() === currentUserId;
-      const isAdmin =
-        isSuperAdmin || (user.roles || []).includes("SCHOOL_ADMIN");
 
-      if (!isAdmin && !isOwner) {
+      if (!isSuperAdmin && !isOwner) {
         return NextResponse.json(
           { 
             success: false, 
@@ -123,52 +136,73 @@ export async function POST(request) {
           },
           Embedding: {
             select: {
-              VectorData: true,
               ModelName: true,
               Dimension: true,
             },
+            take: 1,
           },
         },
+        orderBy: { ChunkId: "desc" },
       });
 
       if (chunks.length > 0) {
-        // 3.1. Chấm điểm BM25
-        const bm25Docs = chunks.map((c) => ({
-          id: c.ChunkId.toString(),
-          text: c.Content,
-        }));
+        // 3.1. Chấm điểm BM25 (ưu tiên tiêu đề & mã tài liệu để khớp tốt các câu hỏi theo tên sách/môn học)
+        const bm25Docs = chunks.map((c) => {
+          const title = c.Document.Title || "";
+          const code = c.Document.DocumentCode || "";
+          return {
+            id: c.ChunkId.toString(),
+            text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
+          };
+        });
         const bm25Ranked = calculateBM25(query, bm25Docs);
 
-        // 3.2. Chấm điểm Vector (Cosine Similarity)
-        const referenceEmbedding = chunks.find(
-          (c) => c.Embedding && c.Embedding.length > 0
-        )?.Embedding?.[0];
+        // 3.2. Chỉ tải VectorData cho tập ứng viên (tối đa 60 top BM25 + 20 chunk mới nhất có Embedding) để tránh lag DB
+        const candidateSet = new Set(bm25Ranked.slice(0, 60).map((item) => item.id));
+        for (const c of chunks) {
+          if (candidateSet.size >= 80) break;
+          if (c.Embedding && c.Embedding.length > 0) {
+            candidateSet.add(c.ChunkId.toString());
+          }
+        }
+        const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));
+        const candidateEmbeddings =
+          candidateIds.length > 0
+            ? await prisma.embedding.findMany({
+                where: { ChunkId: { in: candidateIds } },
+                select: { ChunkId: true, ModelName: true, Dimension: true, VectorData: true },
+              })
+            : [];
 
-        const queryVec = referenceEmbedding
-          ? await getQueryEmbedding(query, referenceEmbedding)
-          : null;
+        // Chấm điểm Vector (Cosine Similarity)
+        const queryVec = await generateQueryVectorForChunks(query, chunks);
+        const vectorScored = candidateEmbeddings
+          .map((emb) => ({
+            id: emb.ChunkId.toString(),
+            similarity: cosineSimilarity(
+              queryVec,
+              bufferToFloatArray(emb.VectorData)
+            ),
+          }))
+          .filter((item) => item.similarity > 0.1);
+        vectorScored.sort((a, b) => b.similarity - a.similarity);
 
-        const vectorScored = queryVec
-          ? chunks
-              .filter(
-                (c) =>
-                  c.Embedding?.[0]?.Dimension === referenceEmbedding.Dimension
-              )
-              .map((c) => ({
-                id: c.ChunkId.toString(),
-                similarity: cosineSimilarity(
-                  queryVec,
-                  bufferToFloatArray(c.Embedding[0].VectorData)
-                ),
-              }))
-              .sort((a, b) => b.similarity - a.similarity)
-          : [];
-
-        // 3.3. Hợp nhất thứ hạng RRF
+        // 3.3. Hợp nhất thứ hạng RRF + ưu tiên tài liệu có tiêu đề chứa cụm từ truy vấn
         const rrfRanked = calculateRRF(bm25Ranked, vectorScored, 60);
+        const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
+        const normQuery = query.toLowerCase().trim();
+        if (normQuery.length >= 3) {
+          for (const item of rrfRanked) {
+            const orig = chunkMap.get(item.id);
+            const normTitle = (orig?.Document?.Title || "").toLowerCase();
+            if (normTitle.includes(normQuery)) {
+              item.rrfScore += 0.03;
+            }
+          }
+          rrfRanked.sort((a, b) => b.rrfScore - a.rrfScore);
+        }
 
         // 3.4. Ghép lại dữ liệu đầy đủ cho từng chunk
-        const chunkMap = new Map(chunks.map((c) => [c.ChunkId.toString(), c]));
         const candidateList = rrfRanked.map((item, idx) => {
           const original = chunkMap.get(item.id);
           return {
@@ -185,19 +219,20 @@ export async function POST(request) {
 
         // 3.5. Kiểm duyệt bản quyền cho RAG qua module 7.1
         const authorizedList = await filterChunksForRAG(candidateList, user);
-        selectedContextChunks = authorizedList.slice(0, topK);
+        const effectiveTopK = Math.min(Math.max(Number(topK) || 5, 5), 8);
+        selectedContextChunks = authorizedList.slice(0, effectiveTopK);
       }
     }
 
-    // 4. Lấy ngữ cảnh lịch sử trò chuyện & Sinh câu trả lời RAG thông minh (như ChatGPT/Gemini)
+    // 4. Lấy ngữ cảnh lịch sử trò chuyện gần nhất & Sinh câu trả lời RAG thông minh
     const previousMessages = await prisma.conversationMessage.findMany({
       where: {
         ConversationId: activeConversation.ConversationId,
       },
-      orderBy: { CreatedAt: "asc" },
+      orderBy: { CreatedAt: "desc" },
       take: 6,
     });
-    const history = previousMessages.map((m) => ({
+    const history = previousMessages.reverse().map((m) => ({
       role: m.Role.toLowerCase() === "user" ? "user" : "assistant",
       content: m.Content,
     }));

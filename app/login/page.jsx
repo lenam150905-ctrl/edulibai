@@ -83,7 +83,9 @@ export default function LoginPage() {
       const isStudent = allRoles.some((r) =>
         ["STUDENT", "SINHVIEN", "SINH_VIEN", "NGUOIDUNG"].includes(r)
       );
-
+const isLibrarian = allRoles.some((r) =>
+  ["LIBRARIAN", "THUTHU", "THU_THU", "TEACHER", "GIANGVIEN", "GIANG_VIEN"].includes(r)
+);
       // 2. Chọn trang đích
       const urlParams = new URLSearchParams(window.location.search);
       const callbackUrl = urlParams.get("callbackUrl");
@@ -98,7 +100,13 @@ export default function LoginPage() {
           callbackUrl?.startsWith("/school-admin")
             ? callbackUrl
             : "/school-admin";
-      } else if (isStudent) {
+      }
+      else if (isLibrarian) {
+  targetUrl =
+    callbackUrl?.startsWith("/librarian")
+      ? callbackUrl
+      : "/librarian";
+}  else if (isStudent) {
         targetUrl =
           callbackUrl?.startsWith("/student")
             ? callbackUrl

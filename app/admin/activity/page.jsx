@@ -5,7 +5,7 @@ import ActivityHistoryPage from "@/components/ActivityHistoryPage";
 
 export default function AdminActivityPage() {
   return (
-    <Suspense fallback={<div>Đang tải...</div>}>
+    <Suspense fallback={<div className="p-6">Đang tải...</div>}>
       <ActivityHistoryPage roleType="super-admin" />
     </Suspense>
   );

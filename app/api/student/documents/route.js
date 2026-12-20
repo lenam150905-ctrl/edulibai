@@ -37,21 +37,15 @@ export async function GET(request) {
     const where = {
       Status: "ACTIVE",
       OR: [
-        { Visibility: "PUBLIC" },
-        ...(userSchoolId
-          ? [
-              {
-                Visibility: "SCHOOL",
-                SchoolId: userSchoolId,
-              },
-            ]
-          : []),
+        { Visibility: { in: ["PUBLIC", "SCHOOL"] } },
+        ...(userSchoolId ? [{ Visibility: "INTERNAL", SchoolId: userSchoolId }] : []),
       ],
     };
 
     if (keyword) {
       where.Title = {
         contains: keyword,
+        mode: "insensitive",
       };
     }
 
@@ -126,21 +120,66 @@ export async function GET(request) {
               UserId: true,
             },
           },
+
+          DocumentAccess: {
+            where: { IsActive: true, LicenseId: { not: null } },
+            select: {
+              License: {
+                select: {
+                  CanView: true,
+                  CanDownload: true,
+                  CanShare: true,
+                  IsActive: true,
+                },
+              },
+            },
+          },
+
+          AccessRequest: {
+            where: { RequesterUserId: currentUserId },
+            orderBy: { AccessRequestId: "desc" },
+            take: 1,
+            select: { Status: true },
+          },
         },
       }),
 
       prisma.document.count({ where }),
     ]);
 
-    const data = documents.map((document) => ({
-      ...document,
-      IsFavorite: document.Favorite.length > 0,
-      Favorite: undefined,
-      Authors: document.DocumentAuthor.map(
-        (item) => item.Author
-      ),
-      DocumentAuthor: undefined,
-    }));
+    const data = documents.map((document) => {
+      const isSameSchool =
+        userSchoolId && document.School?.SchoolId === userSchoolId;
+      const isPublic = document.Visibility === "PUBLIC";
+      const accessStatus = document.AccessRequest?.[0]?.Status || null;
+      const canAccess = Boolean(isPublic || isSameSchool || accessStatus === "APPROVED");
+
+      const activeLicenses = (document.DocumentAccess || [])
+        .map((a) => a.License)
+        .filter((l) => l && l.IsActive);
+
+      const canView = canAccess && !activeLicenses.some((l) => l.CanView === false);
+      const canShare = !activeLicenses.some((l) => l.CanShare === false);
+      const canDownload =
+        canAccess &&
+        !activeLicenses.some((l) => l.CanDownload === false) &&
+        (Boolean(isSameSchool) || canShare);
+
+      return {
+        ...document,
+        HasFile: document.DocumentFile.length > 0,
+        CanAccess: canAccess,
+        AccessRequestStatus: accessStatus,
+        CanView: canView,
+        CanDownload: canDownload,
+        IsFavorite: document.Favorite.length > 0,
+        Favorite: undefined,
+        DocumentAccess: undefined,
+        AccessRequest: undefined,
+        Authors: document.DocumentAuthor.map((item) => item.Author),
+        DocumentAuthor: undefined,
+      };
+    });
 
     return NextResponse.json({
       success: true,

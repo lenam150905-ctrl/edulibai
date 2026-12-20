@@ -64,14 +64,18 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
       results.schools?.length > 0);
 
   return (
-    <div className="relative w-full max-w-md hidden md:block" ref={searchBoxRef}>
+    <div className="relative flex-1 min-w-[180px] max-w-md hidden md:block" ref={searchBoxRef}>
       <div className="flex items-center w-full bg-gray-50 border border-gray-200 rounded-full px-4 py-1.5 focus-within:ring-2 focus-within:ring-[#FF9800]/20 focus-within:border-[#FF9800] focus-within:bg-white transition shadow-2xs">
-        <span className="text-gray-400 mr-2 text-sm">
+        <span className="text-gray-400 mr-2 text-sm shrink-0">
           {loading ? "⏳" : "🔍"}
         </span>
         <input
           type="text"
-          placeholder="Tìm kiếm tài liệu, người dùng, mã trường... (Enter)"
+          placeholder={
+            basePath === "/admin" || basePath === "/school-admin"
+              ? "Tìm kiếm tài liệu, người dùng, mã trường... (Enter)"
+              : "Tìm kiếm tài liệu, học liệu... (Enter)"
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
@@ -109,11 +113,7 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
                     key={doc.id}
                     onClick={() => {
                       setOpen(false);
-                      if (basePath === "/student") {
-                        router.push(`/student/documents/${doc.id}`);
-                      } else {
-                        router.push(`${basePath}/search?q=${encodeURIComponent(doc.title)}`);
-                      }
+                      router.push(`${basePath}/search?q=${encodeURIComponent(doc.title)}`);
                     }}
                     className="p-2 hover:bg-amber-50/50 rounded-xl cursor-pointer flex items-center justify-between transition"
                   >
@@ -146,10 +146,10 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
                     key={u.id}
                     onClick={() => {
                       setOpen(false);
-                      if (basePath === "/student") {
-                        router.push(`/student/search?q=${encodeURIComponent(u.fullName || u.username)}`);
-                      } else {
+                      if (basePath === "/admin" || basePath === "/school-admin") {
                         router.push(`${basePath}/users?search=${encodeURIComponent(u.username)}`);
+                      } else {
+                        router.push(`${basePath}/search?q=${encodeURIComponent(u.fullName || u.username)}`);
                       }
                     }}
                     className="p-2 hover:bg-blue-50/50 rounded-xl cursor-pointer flex items-center justify-between transition"

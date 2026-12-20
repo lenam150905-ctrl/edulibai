@@ -3,11 +3,7 @@ node_modules/
 out/
 build/
 dist/
-
-# Local secrets - never commit
 .env
-.env.*
-!.env.example
-
+.env*.local
 .DS_Store
 *.log

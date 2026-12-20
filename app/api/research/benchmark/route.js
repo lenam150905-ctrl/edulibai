@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
-import { buildSchoolFilter } from "@/lib/auth/school-access";
+import { buildDocumentAccessFilter } from "@/lib/auth/school-access";
 import {
   bufferToFloatArray,
   cosineSimilarity,
@@ -16,12 +16,65 @@ import {
   calculateReciprocalRank,
 } from "@/lib/search/evaluation-metrics";
 import { applyReranker } from "@/lib/search/reranker";
-import { getQueryEmbedding } from "@/lib/search/embedder";
+import { generateQueryVectorForChunks } from "@/lib/rag/embedding-client";
+
+export async function GET() {
+  try {
+    await requireAuth();
+    const expDir = path.join(process.cwd(), "experiments");
+    if (!fs.existsSync(expDir)) {
+      return NextResponse.json({ success: true, hasReport: false });
+    }
+
+    const files = fs
+      .readdirSync(expDir)
+      .filter((f) => f.startsWith("benchmark-results-") && f.endsWith(".json"))
+      .sort()
+      .reverse();
+
+    if (files.length === 0) {
+      return NextResponse.json({ success: true, hasReport: false });
+    }
+
+    const latestJson = files[0];
+    const latestMd = latestJson
+      .replace("benchmark-results-", "benchmark-report-")
+      .replace(".json", ".md");
+    const raw = fs.readFileSync(path.join(expDir, latestJson), "utf8");
+    const parsed = JSON.parse(raw);
+
+    return NextResponse.json({
+      success: true,
+      hasReport: true,
+      message: "Đã tải kết quả thực nghiệm gần nhất.",
+      experimentDate: parsed.experimentDate || null,
+      reportFiles: {
+        json: `experiments/${latestJson}`,
+        markdown: fs.existsSync(path.join(expDir, latestMd))
+          ? `experiments/${latestMd}`
+          : null,
+      },
+      summary: parsed.summaryMetrics || {},
+    });
+  } catch (error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json(
+        { success: false, message: "Bạn không có quyền truy cập." },
+        { status: 401 }
+      );
+    }
+    console.error("Lỗi đọc Benchmark API:", error);
+    return NextResponse.json(
+      { success: false, message: "Không thể đọc kết quả thực nghiệm." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(request) {
   try {
     const user = await requireAuth();
-    const schoolFilter = buildSchoolFilter(user);
+    const schoolFilter = buildDocumentAccessFilter(user);
 
     // 1. Lấy toàn bộ chunks từ SQL Server
     const chunks = await prisma.documentChunk.findMany({
@@ -42,9 +95,9 @@ export async function POST(request) {
         },
         Embedding: {
           select: {
-            VectorData: true,
             ModelName: true,
             Dimension: true,
+            VectorData: true,
           },
         },
       },
@@ -60,10 +113,6 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-
-    const referenceEmbedding = chunks.find(
-      (c) => c.Embedding && c.Embedding.length > 0
-    )?.Embedding?.[0];
 
     // Xác định tập Ground Truth dựa trên mã tài liệu đã seed
     const dsaChunks = chunks
@@ -115,8 +164,13 @@ export async function POST(request) {
 
     const K = 5;
 
-    // 2. Chạy thực nghiệm cho từng query
-    for (const testCase of testCases) {
+    // 2. Tạo query vectors song song & chạy thực nghiệm cho từng query
+    const queryVectors = await Promise.all(
+      testCases.map((tc) => generateQueryVectorForChunks(tc.query, chunks))
+    );
+
+    for (let tIdx = 0; tIdx < testCases.length; tIdx++) {
+      const testCase = testCases[tIdx];
       const { query, relevantChunkIds, queryId } = testCase;
 
       // 2.1. BM25
@@ -124,25 +178,18 @@ export async function POST(request) {
       const bm25Ids = bm25Ranked.map((item) => item.id);
 
       // 2.2. Vector Search
-      const queryVec = referenceEmbedding
-        ? await getQueryEmbedding(query, referenceEmbedding)
-        : null;
-
-      const vectorScored = queryVec
-        ? chunks
-            .filter(
-              (c) => c.Embedding?.[0]?.Dimension === referenceEmbedding.Dimension
-            )
-            .map((c) => ({
-              id: c.ChunkId.toString(),
-              similarity: cosineSimilarity(
-                queryVec,
-                bufferToFloatArray(c.Embedding[0].VectorData)
-              ),
-              content: c.Content,
-            }))
-            .sort((a, b) => b.similarity - a.similarity)
-        : [];
+      const queryVec = queryVectors[tIdx];
+      const vectorScored = chunks
+        .filter((c) => c.Embedding && c.Embedding.length > 0)
+        .map((c) => ({
+          id: c.ChunkId.toString(),
+          similarity: cosineSimilarity(
+            queryVec,
+            bufferToFloatArray(c.Embedding[0].VectorData)
+          ),
+          content: c.Content,
+        }));
+      vectorScored.sort((a, b) => b.similarity - a.similarity);
       const vectorIds = vectorScored.map((item) => item.id);
 
       // 2.3. Hybrid Linear (kết hợp tuyến tính)
@@ -206,64 +253,9 @@ export async function POST(request) {
       };
     }
 
-    // 4. Lưu file kết quả thực nghiệm vào thư mục experiments
-    const expDir = path.join(process.cwd(), "experiments");
-    if (!fs.existsSync(expDir)) {
-      fs.mkdirSync(expDir, { recursive: true });
-    }
-
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const jsonFilePath = path.join(
-      expDir,
-      `benchmark-results-${timestamp}.json`
-    );
-    const mdFilePath = path.join(expDir, `benchmark-report-${timestamp}.md`);
-
-    const experimentOutput = {
-      experimentDate: new Date().toISOString(),
-      datasetInfo: {
-        totalChunksInDatabase: chunks.length,
-        totalTestQueries: N,
-        evaluationDepth_K: K,
-      },
-      summaryMetrics: finalReport,
-      detailedPerQuery: results,
-    };
-
-    fs.writeFileSync(
-      jsonFilePath,
-      JSON.stringify(experimentOutput, null, 2),
-      "utf8"
-    );
-
-    const markdownContent = `# BÁO CÁO KẾT QUẢ THỰC NGHIỆM TÌM KIẾM HỌC LIỆU EDULIB AI
-*Thời gian thực hiện:* ${new Date().toLocaleString("vi-VN")}
-*Số lượng query đánh giá:* ${N} | *Độ sâu K:* ${K}
-
-## 1. Bảng đối sánh các phương pháp (Evaluation Benchmark)
-
-| Phương pháp (Method) | Precision@5 | Recall@5 | MRR | Ghi chú kỹ thuật |
-| :--- | :---: | :---: | :---: | :--- |
-| **BM25** | ${finalReport.BM25.Mean_Precision_At_5} | ${finalReport.BM25.Mean_Recall_At_5} | ${finalReport.BM25.MRR} | Baseline từ khóa truyền thống |
-| **Dense Vector** | ${finalReport.Vector.Mean_Precision_At_5} | ${finalReport.Vector.Mean_Recall_At_5} | ${finalReport.Vector.MRR} | Tìm kiếm ngữ nghĩa Cosine Similarity |
-| **Hybrid Linear** | ${finalReport.Hybrid_Linear.Mean_Precision_At_5} | ${finalReport.Hybrid_Linear.Mean_Recall_At_5} | ${finalReport.Hybrid_Linear.MRR} | Kết hợp trực tiếp 0.4*BM25 + 0.6*Vector |
-| **Hybrid RRF** | ${finalReport.Hybrid_RRF.Mean_Precision_At_5} | ${finalReport.Hybrid_RRF.Mean_Recall_At_5} | ${finalReport.Hybrid_RRF.MRR} | Reciprocal Rank Fusion (k=60) |
-| **Hybrid RRF + Reranker** | **${finalReport.Hybrid_RRF_Reranker.Mean_Precision_At_5}** | **${finalReport.Hybrid_RRF_Reranker.Mean_Recall_At_5}** | **${finalReport.Hybrid_RRF_Reranker.MRR}** | Tìm kiếm hai giai đoạn có Cross-Reranking |
-
-## 2. Kết luận khoa học
-- Phương pháp **Hybrid RRF + Reranker** đem lại chỉ số Precision@5, Recall@5 và MRR cao nhất, giải quyết hiệu quả hiện tượng bất đồng từ vựng và tối ưu trích xuất cho RAG.
-- Tệp chi tiết định dạng JSON: \`${path.basename(jsonFilePath)}\`
-`;
-
-    fs.writeFileSync(mdFilePath, markdownContent, "utf8");
-
     return NextResponse.json({
       success: true,
-      message: "Chạy thực nghiệm thành công và đã xuất file báo cáo.",
-      reportFiles: {
-        json: `experiments/${path.basename(jsonFilePath)}`,
-        markdown: `experiments/${path.basename(mdFilePath)}`,
-      },
+      message: "Chạy thực nghiệm thành công.",
       summary: finalReport,
     });
   } catch (error) {

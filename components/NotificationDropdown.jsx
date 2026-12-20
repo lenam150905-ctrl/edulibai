@@ -14,11 +14,14 @@ export default function NotificationDropdown({ basePath = "/school-admin" }) {
   const isFirstLoadRef = useRef(true);
 
   const pollingIntervalRef = useRef(null);
+  const isLoggingOutRef = useRef(false);
 
   // Hàm tải thông báo và phát hiện Real-time
   const fetchNotifications = async (isPolling = false) => {
+    if (isLoggingOutRef.current) return;
     try {
       const res = await fetch("/api/notifications");
+      if (isLoggingOutRef.current) return;
       if (res.status === 401) {
         // Hết hạn phiên đăng nhập -> Dừng polling ngay lập tức để tránh lặp vô tận
         if (pollingIntervalRef.current) {
@@ -83,11 +86,21 @@ export default function NotificationDropdown({ basePath = "/school-admin" }) {
     }
     document.addEventListener("mousedown", handleClickOutside);
 
+    const handleAuthLogout = () => {
+      isLoggingOutRef.current = true;
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+    window.addEventListener("auth:logout", handleAuthLogout);
+
     return () => {
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
       }
       document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("auth:logout", handleAuthLogout);
     };
   }, []);
 
@@ -143,7 +156,7 @@ export default function NotificationDropdown({ basePath = "/school-admin" }) {
 
       {/* DROPDOWN MENU */}
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-gray-100 rounded-2xl shadow-2xl z-50 overflow-hidden transform transition-all duration-200">
+        <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 bg-white border border-gray-100 rounded-2xl shadow-2xl z-50 overflow-hidden transform transition-all duration-200">
           {/* Header */}
           <div className="px-4 py-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
             <div className="flex items-center gap-2">

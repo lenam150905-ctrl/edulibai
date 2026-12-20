@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/Toast";
-
+import ImportUsersModal from "@/components/ImportUsersModal";
 export default function SchoolUsersManagementPage() {
   const toast = useToast();
   const [users, setUsers] = useState([]);
@@ -10,6 +10,7 @@ export default function SchoolUsersManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [showImportModal, setShowImportModal] = useState(false);
 
   const [newUser, setNewUser] = useState({
     username: "",
@@ -209,12 +210,20 @@ export default function SchoolUsersManagementPage() {
             Cấp phát tài khoản Giảng viên (TEACHER), Thủ thư (LIBRARIAN) và Sinh viên (STUDENT) trực thuộc trường
           </p>
         </div>
-        <button
-          onClick={fetchUsers}
-          className="text-xs font-semibold px-3 py-1.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition shadow-2xs flex items-center gap-1.5"
-        >
-          <span>🔄</span> Tải lại dữ liệu
-        </button>
+        <div className="flex items-center gap-2">
+  <button
+    onClick={() => setShowImportModal(true)}
+    className="text-xs font-bold px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+  >
+    <span>📥</span> Nhập từ Excel
+  </button>
+  <button
+    onClick={fetchUsers}
+    className="text-xs font-semibold px-3 py-1.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition shadow-2xs flex items-center gap-1.5 cursor-pointer"
+  >
+    <span>🔄</span> Tải lại dữ liệu
+  </button>
+</div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -520,7 +529,11 @@ export default function SchoolUsersManagementPage() {
           </div>
         </div>
       )}
-
+<ImportUsersModal
+  isOpen={showImportModal}
+  onClose={() => setShowImportModal(false)}
+  onSuccess={fetchUsers}
+/>
       {/* MODAL ĐẶT LẠI MẬT KHẨU */}
       {resetPwdUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">

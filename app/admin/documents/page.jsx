@@ -1,17 +1,20 @@
 "use client";
 
-import { Suspense, useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 import DocumentProcessingModal from "@/components/DocumentProcessingModal";
+import DocumentAuthorsEditor from "@/components/DocumentAuthorsEditor";
+import ImportDocumentsModal from "@/components/ImportDocumentsModal";
 
-function AdminDocumentsPage() {
+function AdminDocumentsContent() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const currentSchoolParam = searchParams.get("schoolId") || "all";
 
   const [documents, setDocuments] = useState([]);
   const [schools, setSchools] = useState([]);
+  const [licenses, setLicenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedSchoolFilter, setSelectedSchoolFilter] = useState(currentSchoolParam);
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,6 +23,7 @@ function AdminDocumentsPage() {
 
   // Modal Tiến trình xử lý (Mục 5)
   const [processingDocId, setProcessingDocId] = useState(null);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   // Modal Sửa Tài liệu
   const [editingDoc, setEditingDoc] = useState(null);
@@ -28,6 +32,7 @@ function AdminDocumentsPage() {
     description: "",
     visibility: "SCHOOL",
     status: "ACTIVE",
+    licenseId: "",
   });
 
   // Modal Xem chi tiết
@@ -80,6 +85,13 @@ function AdminDocumentsPage() {
         if (json.success) setSchools(json.data);
       })
       .catch((err) => console.error(err));
+
+    fetch("/api/admin/licenses?activeOnly=1")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setLicenses(json.data || []);
+      })
+      .catch((err) => console.error(err));
   }, [searchParams]);
 
   const handleToggleVisibility = async (documentId, currentVisibility) => {
@@ -109,6 +121,7 @@ function AdminDocumentsPage() {
       description: doc.description || "",
       visibility: doc.visibility || "SCHOOL",
       status: doc.status || "ACTIVE",
+      licenseId: doc.license?.licenseId || "",
     });
   };
 
@@ -186,21 +199,31 @@ function AdminDocumentsPage() {
           </p>
         </div>
 
-        {/* THÔNG BÁO BỘ LỌC TRƯỜNG ĐANG ĐƯỢC CHỌN TỪ HEADER */}
-        <div className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-700 shadow-2xs">
-          <span>🏛️ Trường học:</span>
-          <span className="font-bold text-[#FF9800]">
-            {selectedSchoolFilter === "all"
-              ? "Toàn bộ hệ thống (Tất cả trường)"
-              : `${selectedSchoolObj?.schoolCode || "SC"} - ${selectedSchoolObj?.schoolName || selectedSchoolFilter}`}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => fetchDocuments()}
-            className="ml-2 text-gray-400 hover:text-gray-700 font-bold cursor-pointer"
-            title="Tải lại danh sách"
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF9800] hover:bg-orange-600 text-white rounded-xl text-xs font-semibold transition shadow-2xs cursor-pointer"
           >
-            🔄
+            <span>📥</span>
+            <span>Import Excel hàng loạt</span>
           </button>
+
+          {/* THÔNG BÁO BỘ LỌC TRƯỜNG ĐANG ĐƯỢC CHỌN TỪ HEADER */}
+          <div className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-xl text-xs font-medium text-gray-700 shadow-2xs">
+            <span>🏛️ Trường học:</span>
+            <span className="font-bold text-[#FF9800]">
+              {selectedSchoolFilter === "all"
+                ? "Toàn bộ hệ thống (Tất cả trường)"
+                : `${selectedSchoolObj?.schoolCode || "SC"} - ${selectedSchoolObj?.schoolName || selectedSchoolFilter}`}
+            </span>
+            <button
+              onClick={() => fetchDocuments()}
+              className="ml-2 text-gray-400 hover:text-gray-700 font-bold cursor-pointer"
+              title="Tải lại danh sách"
+            >
+              🔄
+            </button>
+          </div>
         </div>
       </div>
 
@@ -365,8 +388,8 @@ function AdminDocumentsPage() {
 
       {/* MODAL XEM CHI TIẾT */}
       {viewingDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto my-auto">
             <div className="flex justify-between items-start border-b border-gray-100 pb-3">
               <div>
                 <span className="text-[10px] font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
@@ -396,13 +419,38 @@ function AdminDocumentsPage() {
                 </div>
                 <div>
                   <span className="text-gray-400">Định dạng file:</span>
-                  <p className="font-semibold text-gray-800">{viewingDoc.fileType} {viewingDoc.fileName && `(${viewingDoc.fileName})`}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <p className="font-semibold text-gray-800">{viewingDoc.fileType} {viewingDoc.fileName && `(${viewingDoc.fileName})`}</p>
+                    {viewingDoc.fileName && (
+                      <a
+                        href={`/api/documents/${viewingDoc.documentId}/download?mode=view`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[10px] font-bold shrink-0"
+                      >
+                        📄 Xem PDF
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <span className="text-gray-400">Số đoạn chia nhỏ (Chunks):</span>
                   <p className="font-bold text-emerald-600">{viewingDoc.stats?.chunksCount || 0} chunks (Vector Embedding)</p>
                 </div>
               </div>
+
+              <DocumentAuthorsEditor
+                documentId={viewingDoc.documentId}
+                initialAuthors={viewingDoc.authors || []}
+                onSaved={(nextAuthors) => {
+                  setViewingDoc((prev) => (prev ? { ...prev, authors: nextAuthors } : null));
+                  setDocuments((prev) =>
+                    prev.map((d) =>
+                      d.documentId === viewingDoc.documentId ? { ...d, authors: nextAuthors } : d
+                    )
+                  );
+                }}
+              />
 
               <div>
                 <span className="font-semibold text-gray-600">Mô tả tóm tắt:</span>
@@ -499,6 +547,24 @@ function AdminDocumentsPage() {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Gói bản quyền / License (Quyền RAG & Tải)
+                </label>
+                <select
+                  value={editForm.licenseId}
+                  onChange={(e) => setEditForm({ ...editForm, licenseId: e.target.value })}
+                  className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
+                >
+                  <option value="">-- Mặc định (Cho phép RAG & Tải) --</option>
+                  {licenses.map((lic) => (
+                    <option key={lic.licenseId} value={lic.licenseId}>
+                      {lic.licenseName} ({lic.canUseForRAG ? "RAG: Có" : "RAG: Cấm"} | {lic.canDownload ? (lic.canShare ? "Tải: Mọi trường" : "Tải: Chỉ nội bộ") : "Tải: Cấm"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
                 <button
                   type="button"
@@ -561,14 +627,21 @@ function AdminDocumentsPage() {
           onUpdated={() => fetchDocuments(selectedSchoolFilter)}
         />
       )}
+
+      <ImportDocumentsModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={() => fetchDocuments(selectedSchoolFilter)}
+        schoolId={selectedSchoolFilter !== "all" ? selectedSchoolFilter : null}
+      />
     </div>
   );
 }
 
-export default function Page() {
+export default function AdminDocumentsPage() {
   return (
-    <Suspense fallback={<div>Đang tải...</div>}>
-      <AdminDocumentsPage />
+    <Suspense fallback={null}>
+      <AdminDocumentsContent />
     </Suspense>
   );
 }

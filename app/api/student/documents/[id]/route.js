@@ -83,7 +83,16 @@ export async function GET(request, { params }) {
     const isOwnerSchool = userSchoolId && document.SchoolId === userSchoolId;
     const isPublic = document.Visibility === "PUBLIC";
 
+    let hasApprovedRequest = false;
     if (!isPublic && !isOwnerSchool) {
+      const approved = await prisma.accessRequest.findFirst({
+        where: { DocumentId: documentId, RequesterUserId: currentUserId, Status: "APPROVED" },
+        select: { AccessRequestId: true },
+      });
+      hasApprovedRequest = Boolean(approved);
+    }
+
+    if (!isPublic && !isOwnerSchool && !hasApprovedRequest) {
       return NextResponse.json(
         {
           success: false,

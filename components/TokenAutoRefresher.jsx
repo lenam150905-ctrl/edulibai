@@ -17,6 +17,7 @@ export default function TokenAutoRefresher() {
   const timerRef = useRef(null);
 
   useEffect(() => {
+    lastRefreshTimeRef.current = Date.now();
     const doRefresh = async () => {
       // 1. Kiểm tra Cooldown: nếu vừa làm mới trong vòng 5 phút thì bỏ qua
       const now = Date.now();
@@ -56,10 +57,29 @@ export default function TokenAutoRefresher() {
       doRefresh();
     }, 10 * 60 * 1000);
 
+    const handleAuthLogout = () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+    const handleWakeUp = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        doRefresh();
+      }
+    };
+
+    window.addEventListener("auth:logout", handleAuthLogout);
+    window.addEventListener("focus", doRefresh);
+    document.addEventListener("visibilitychange", handleWakeUp);
+
     return () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
+      window.removeEventListener("auth:logout", handleAuthLogout);
+      window.removeEventListener("focus", doRefresh);
+      document.removeEventListener("visibilitychange", handleWakeUp);
     };
   }, [router]);
 
