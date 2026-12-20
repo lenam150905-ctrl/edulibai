@@ -2,15 +2,19 @@
   "name": "edulib-ai",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test tests/*.test.js"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   },
   "dependencies": {
     "@google/genai": "^2.30.0",
-    "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.1",
@@ -18,7 +22,6 @@
     "lucide-react": "^1.61.0",
     "next": "16.3.5",
     "openai": "^7.34.0",
-    "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

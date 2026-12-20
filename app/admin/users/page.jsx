@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/Toast";
 
-export default function UsersManagementPage() {
+function UsersManagementPage() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const currentSchoolParam = searchParams.get("schoolId") || "all";
@@ -709,5 +709,13 @@ export default function UsersManagementPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div>Đang tải...</div>}>
+      <UsersManagementPage />
+    </Suspense>
   );
 }

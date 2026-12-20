@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ToastProvider, useToast } from "@/components/Toast";
@@ -268,7 +268,9 @@ function AdminLayoutContent({ children }) {
 export default function AdminLayout({ children }) {
   return (
     <ToastProvider>
-      <AdminLayoutContent>{children}</AdminLayoutContent>
+      <Suspense fallback={<div>Đang tải...</div>}>
+        <AdminLayoutContent>{children}</AdminLayoutContent>
+      </Suspense>
     </ToastProvider>
   );
 }

@@ -109,7 +109,11 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
                     key={doc.id}
                     onClick={() => {
                       setOpen(false);
-                      router.push(`${basePath}/search?q=${encodeURIComponent(doc.title)}`);
+                      if (basePath === "/student") {
+                        router.push(`/student/documents/${doc.id}`);
+                      } else {
+                        router.push(`${basePath}/search?q=${encodeURIComponent(doc.title)}`);
+                      }
                     }}
                     className="p-2 hover:bg-amber-50/50 rounded-xl cursor-pointer flex items-center justify-between transition"
                   >
@@ -142,7 +146,11 @@ export default function HeaderSearchBar({ basePath = "/admin", selectedSchool = 
                     key={u.id}
                     onClick={() => {
                       setOpen(false);
-                      router.push(`${basePath}/users?search=${encodeURIComponent(u.username)}`);
+                      if (basePath === "/student") {
+                        router.push(`/student/search?q=${encodeURIComponent(u.fullName || u.username)}`);
+                      } else {
+                        router.push(`${basePath}/users?search=${encodeURIComponent(u.username)}`);
+                      }
                     }}
                     className="p-2 hover:bg-blue-50/50 rounded-xl cursor-pointer flex items-center justify-between transition"
                   >

@@ -185,7 +185,7 @@ export default function BenchmarkResearchPage() {
           <div className="text-4xl mb-3">🧪</div>
           <h3 className="text-sm font-bold text-gray-800">Chưa có kết quả thực nghiệm trong phiên này</h3>
           <p className="text-xs text-gray-400 max-w-md mx-auto mt-1 leading-relaxed">
-            Nhấn nút <strong>"Chạy Thực Nghiệm Đánh Giá"</strong> ở góc trên bên phải để hệ thống quét dữ liệu từ SQL Server, thực hiện truy xuất đa mô hình và tính toán các chỉ số khoa học.
+            Nhấn nút <strong>&ldquo;Chạy Thực Nghiệm Đánh Giá&rdquo;</strong> ở góc trên bên phải để hệ thống quét dữ liệu từ SQL Server, thực hiện truy xuất đa mô hình và tính toán các chỉ số khoa học.
           </p>
         </div>
       )}

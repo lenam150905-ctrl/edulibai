@@ -10,21 +10,7 @@ import {
 } from "@/lib/search/vector-utils";
 import { filterChunksForRAG } from "@/lib/rag/rag-access";
 import { generateRAGAnswer, isSmallTalk } from "@/lib/rag/llm-client";
-
-// Hàm chuyển đổi từ khóa mô phỏng vector truy vấn (Dimension = 4)
-function getQueryVectorDemo(query) {
-  const q = query.toLowerCase();
-  if (q.includes("rag") || q.includes("retrieval") || q.includes("ngữ nghĩa")) {
-    return [0.15, 0.92, 0.85, 0.1];
-  }
-  if (q.includes("cây") || q.includes("thuật toán") || q.includes("sắp xếp") || q.includes("dsa")) {
-    return [0.95, 0.1, 0.05, 0.2];
-  }
-  if (q.includes("nơ-ron") || q.includes("học máy") || q.includes("ai")) {
-    return [0.25, 0.88, 0.15, 0.3];
-  }
-  return [0.5, 0.5, 0.5, 0.5];
-}
+import { getQueryEmbedding } from "@/lib/search/embedder";
 
 export async function POST(request) {
   try {
@@ -64,12 +50,12 @@ export async function POST(request) {
         );
       }
 
-      // LỖI 2: Kiểm tra quyền sở hữu và phạm vi trường học
+      // Chỉ chủ sở hữu hoặc admin mới được đọc hội thoại này
       const isOwner = activeConversation.UserId.toString() === currentUserId;
-      const isSameSchool = user.schoolId && activeConversation.SchoolId?.toString() === user.schoolId.toString();
+      const isAdmin =
+        isSuperAdmin || (user.roles || []).includes("SCHOOL_ADMIN");
 
-      // Nếu không phải chủ sở hữu, không cùng trường và không phải Super Admin -> Chặn 403
-      if (!isSuperAdmin && !isOwner && !isSameSchool) {
+      if (!isAdmin && !isOwner) {
         return NextResponse.json(
           { 
             success: false, 
@@ -138,6 +124,8 @@ export async function POST(request) {
           Embedding: {
             select: {
               VectorData: true,
+              ModelName: true,
+              Dimension: true,
             },
           },
         },
@@ -152,17 +140,29 @@ export async function POST(request) {
         const bm25Ranked = calculateBM25(query, bm25Docs);
 
         // 3.2. Chấm điểm Vector (Cosine Similarity)
-        const queryVec = getQueryVectorDemo(query);
-        const vectorScored = chunks
-          .filter((c) => c.Embedding && c.Embedding.length > 0)
-          .map((c) => ({
-            id: c.ChunkId.toString(),
-            similarity: cosineSimilarity(
-              queryVec,
-              bufferToFloatArray(c.Embedding[0].VectorData)
-            ),
-          }));
-        vectorScored.sort((a, b) => b.similarity - a.similarity);
+        const referenceEmbedding = chunks.find(
+          (c) => c.Embedding && c.Embedding.length > 0
+        )?.Embedding?.[0];
+
+        const queryVec = referenceEmbedding
+          ? await getQueryEmbedding(query, referenceEmbedding)
+          : null;
+
+        const vectorScored = queryVec
+          ? chunks
+              .filter(
+                (c) =>
+                  c.Embedding?.[0]?.Dimension === referenceEmbedding.Dimension
+              )
+              .map((c) => ({
+                id: c.ChunkId.toString(),
+                similarity: cosineSimilarity(
+                  queryVec,
+                  bufferToFloatArray(c.Embedding[0].VectorData)
+                ),
+              }))
+              .sort((a, b) => b.similarity - a.similarity)
+          : [];
 
         // 3.3. Hợp nhất thứ hạng RRF
         const rrfRanked = calculateRRF(bm25Ranked, vectorScored, 60);

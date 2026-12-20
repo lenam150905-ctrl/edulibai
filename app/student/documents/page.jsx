@@ -189,6 +189,15 @@ export default function StudentDocumentsPage() {
                   <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
                     {doc.Description || "Chưa có mô tả cho tài liệu này."}
                   </p>
+
+                  <div className="mt-4 border-t border-slate-100 pt-3">
+                    <Link
+                      href={`/student/documents/${doc.DocumentId}`}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-900 hover:underline"
+                    >
+                      Xem chi tiết →
+                    </Link>
+                  </div>
                 </div>
               </article>
             ))}

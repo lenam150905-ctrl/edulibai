@@ -7,22 +7,7 @@ import {
   cosineSimilarity,
   calculateBM25,
 } from "@/lib/search/vector-utils";
-
-// Hàm ánh xạ từ khóa demo sang query vector (khi chưa kết nối API embedding thật)
-function getQueryVectorDemo(query) {
-  const q = query.toLowerCase();
-  if (q.includes("rag") || q.includes("retrieval") || q.includes("ngữ nghĩa")) {
-    return [0.15, 0.92, 0.85, 0.1]; // Gần với chủ đề RAG
-  }
-  if (q.includes("cây") || q.includes("thuật toán") || q.includes("sắp xếp") || q.includes("dsa")) {
-    return [0.95, 0.1, 0.05, 0.2]; // Gần với cấu trúc dữ liệu
-  }
-  if (q.includes("nơ-ron") || q.includes("học máy") || q.includes("ai")) {
-    return [0.25, 0.88, 0.15, 0.3]; // Gần với AI / Machine Learning
-  }
-  // Mặc định vector cân bằng
-  return [0.5, 0.5, 0.5, 0.5];
-}
+import { getQueryEmbedding } from "@/lib/search/embedder";
 
 export async function GET(request) {
   try {
@@ -87,26 +72,37 @@ export async function GET(request) {
     }
 
     // 2. Vector Search: Tính Cosine Similarity
-    const queryVector = getQueryVectorDemo(query);
+    const referenceEmbedding = chunks.find(
+      (chunk) => chunk.Embedding && chunk.Embedding.length > 0
+    )?.Embedding?.[0];
 
-    const scoredChunks = chunks
-      .filter((chunk) => chunk.Embedding && chunk.Embedding.length > 0)
-      .map((chunk) => {
-        const rawBytes = chunk.Embedding[0].VectorData;
-        const chunkVector = bufferToFloatArray(rawBytes);
-        const similarity = cosineSimilarity(queryVector, chunkVector);
+    const queryVector = referenceEmbedding
+      ? await getQueryEmbedding(query, referenceEmbedding)
+      : null;
 
-        return {
-          chunkId: chunk.ChunkId.toString(),
-          documentId: chunk.DocumentId.toString(),
-          documentCode: chunk.Document.DocumentCode,
-          documentTitle: chunk.Document.Title,
-          pageNumber: chunk.PageNumber,
-          chunkIndex: chunk.ChunkIndex,
-          content: chunk.Content,
-          similarityScore: Number(similarity.toFixed(4)),
-        };
-      });
+    const scoredChunks = queryVector
+      ? chunks
+          .filter(
+            (chunk) =>
+              chunk.Embedding?.[0]?.Dimension === referenceEmbedding.Dimension
+          )
+          .map((chunk) => {
+            const rawBytes = chunk.Embedding[0].VectorData;
+            const chunkVector = bufferToFloatArray(rawBytes);
+            const similarity = cosineSimilarity(queryVector, chunkVector);
+
+            return {
+              chunkId: chunk.ChunkId.toString(),
+              documentId: chunk.DocumentId.toString(),
+              documentCode: chunk.Document.DocumentCode,
+              documentTitle: chunk.Document.Title,
+              pageNumber: chunk.PageNumber,
+              chunkIndex: chunk.ChunkIndex,
+              content: chunk.Content,
+              similarityScore: Number(similarity.toFixed(4)),
+            };
+          })
+      : [];
 
     // Sắp xếp theo Cosine Similarity giảm dần
     scoredChunks.sort((a, b) => b.similarityScore - a.similarityScore);

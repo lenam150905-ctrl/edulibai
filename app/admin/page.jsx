@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-export default function SuperAdminDashboard() {
+function SuperAdminDashboard() {
   const searchParams = useSearchParams();
   const currentSchoolId = searchParams.get("schoolId") || "all";
 
@@ -383,5 +383,13 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div>Đang tải...</div>}>
+      <SuperAdminDashboard />
+    </Suspense>
   );
 }

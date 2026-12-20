@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 export default function TokenAutoRefresher() {
   const router = useRouter();
   const isRefreshingRef = useRef(false);
-  const lastRefreshTimeRef = useRef(Date.now());
+  const lastRefreshTimeRef = useRef(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
