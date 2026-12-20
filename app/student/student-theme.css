@@ -85,7 +85,7 @@ html.dark .student-scope .divide-gray-200 > * {
 
 html.dark .student-scope .ring-slate-200,
 html.dark .student-scope .ring-gray-200 {
-  --tw-ring-color: #1e293b !important;
+  --tw-ring-color: #475569 !important;
 }
 
 /* Hover/focus backgrounds must not leave a light streak on dark surfaces. */

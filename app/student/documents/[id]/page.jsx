@@ -501,7 +501,7 @@ export default function StudentDocumentDetailPage() {
                 className={`rounded-lg px-2.5 py-1 ${
                   doc.Permissions?.CanView
                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                    : "bg-slate-100 text-slate-500"
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                 }`}
               >
                 {doc.Permissions?.CanView ? "✓ Được xem" : "✕ Không được xem"}
@@ -540,7 +540,7 @@ export default function StudentDocumentDetailPage() {
                       <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                         {file.FileName}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {file.FileExtension?.toUpperCase()} · {formatFileSize(file.FileSizeBytes)}
                       </p>
                     </div>

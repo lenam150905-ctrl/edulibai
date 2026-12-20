@@ -151,7 +151,7 @@ useEffect(() => {
             <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100 flex items-center gap-2">
               <span>📖</span> Tiếp tục đọc gần đây
             </h2>
-            <Link href="/student/my-library" className="text-xs font-bold text-blue-600 hover:underline">
+            <Link href="/student/my-library" className="text-xs font-bold text-blue-600 hover:underline dark:text-blue-400 dark:hover:text-blue-300">
               Xem tất cả →
             </Link>
           </div>
@@ -174,7 +174,7 @@ useEffect(() => {
                   )}
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
-                  <h3 className="text-sm font-bold text-gray-800 dark:text-slate-100 truncate group-hover:text-blue-600 transition">
+                  <h3 className="text-sm font-bold text-gray-800 dark:text-slate-100 truncate group-hover:text-blue-600 transition dark:group-hover:text-blue-300">
                     {item.Document.Title}
                   </h3>
                   <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate">
@@ -194,7 +194,7 @@ useEffect(() => {
                   </div>
                   <Link
                     href={`/student/documents/${item.Document.DocumentId}`}
-                    className="inline-block text-xs font-bold text-blue-600 hover:text-blue-800"
+                    className="inline-block text-xs font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                   >
                     Đọc tiếp →
                   </Link>
@@ -214,7 +214,7 @@ useEffect(() => {
             </h2>
             <p className="text-xs text-gray-500 dark:text-slate-400">Giáo trình, bài giảng được chia sẻ công khai và nội bộ trường</p>
           </div>
-          <Link href="/student/documents" className="text-xs font-bold text-blue-600 hover:underline">
+          <Link href="/student/documents" className="text-xs font-bold text-blue-600 hover:underline dark:text-blue-400 dark:hover:text-blue-300">
             Xem kho học liệu →
           </Link>
         </div>
@@ -274,7 +274,7 @@ useEffect(() => {
                     </span>
                     <Link
                       href={`/student/documents/${doc.DocumentId}`}
-                      className="block text-sm font-bold text-gray-800 dark:text-slate-100 line-clamp-2 hover:text-blue-600 transition"
+                      className="block text-sm font-bold text-gray-800 dark:text-slate-100 line-clamp-2 hover:text-blue-600 transition dark:hover:text-blue-300"
                       title={doc.Title}
                     >
                       {doc.Title}

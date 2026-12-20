@@ -92,7 +92,7 @@ export default function MyRequestsPage() {
           <div>
             <Link
               href="/student/documents"
-              className="mb-3 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800"
+              className="mb-3 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
             >
               <span aria-hidden="true">←</span>
               Quay lại kho tài liệu
@@ -158,7 +158,7 @@ export default function MyRequestsPage() {
           </div>
         ) : error ? (
           <div className="rounded-xl border border-red-200 bg-white dark:bg-slate-900 p-6 text-center">
-            <p className="font-semibold text-red-600">
+            <p className="font-semibold text-red-600 dark:text-red-400">
               Không thể tải yêu cầu mượn học liệu
             </p>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
@@ -221,7 +221,7 @@ export default function MyRequestsPage() {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-medium uppercase tracking-wide text-blue-600">
+                        <p className="text-xs font-medium uppercase tracking-wide text-blue-600 dark:text-blue-400">
                           {doc?.DocumentCode || "Tài liệu"}
                         </p>
                         <h2 className="mt-1 text-lg font-semibold leading-snug">
