@@ -148,7 +148,7 @@ useEffect(() => {
       {readingHistory.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+            <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100 flex items-center gap-2">
               <span>📖</span> Tiếp tục đọc gần đây
             </h2>
             <Link href="/student/my-library" className="text-xs font-bold text-blue-600 hover:underline">
@@ -160,9 +160,9 @@ useEffect(() => {
             {readingHistory.slice(0, 3).map((item) => (
               <div
                 key={item.ReadingHistoryId}
-                className="bg-white border border-gray-100 rounded-2xl p-4 shadow-2xs hover:shadow-md transition flex gap-4 items-center group"
+                className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl p-4 shadow-2xs hover:shadow-md transition flex gap-4 items-center group"
               >
-                <div className="w-16 h-22 bg-gray-100 rounded-lg overflow-hidden shrink-0 border border-gray-200/80 flex items-center justify-center text-2xl">
+                <div className="w-16 h-22 bg-gray-100 dark:bg-slate-800 rounded-lg overflow-hidden shrink-0 border border-gray-200/80 dark:border-slate-800 flex items-center justify-center text-2xl">
                   {item.Document.CoverImageUrl ? (
                     <img
                       src={item.Document.CoverImageUrl}
@@ -174,18 +174,18 @@ useEffect(() => {
                   )}
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
-                  <h3 className="text-sm font-bold text-gray-800 truncate group-hover:text-blue-600 transition">
+                  <h3 className="text-sm font-bold text-gray-800 dark:text-slate-100 truncate group-hover:text-blue-600 transition">
                     {item.Document.Title}
                   </h3>
-                  <p className="text-[11px] text-gray-500 truncate">
+                  <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate">
                     {item.Document.School}
                   </p>
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] text-gray-500 font-semibold">
+                    <div className="flex justify-between text-[10px] text-gray-500 dark:text-slate-400 font-semibold">
                       <span>Đang ở trang {item.LastPage}</span>
                       <span>{item.ProgressPercent}%</span>
                     </div>
-                    <div className="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
+                    <div className="w-full bg-gray-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
                       <div
                         className="bg-green-500 h-full rounded-full transition-all duration-300"
                         style={{ width: `${item.ProgressPercent}%` }}
@@ -209,10 +209,10 @@ useEffect(() => {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+            <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100 flex items-center gap-2">
               <span className="ico-star" /> Tài liệu mới nhất
             </h2>
-            <p className="text-xs text-gray-500">Giáo trình, bài giảng được chia sẻ công khai và nội bộ trường</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">Giáo trình, bài giảng được chia sẻ công khai và nội bộ trường</p>
           </div>
           <Link href="/student/documents" className="text-xs font-bold text-blue-600 hover:underline">
             Xem kho học liệu →
@@ -222,11 +222,11 @@ useEffect(() => {
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="bg-white rounded-2xl h-64 animate-pulse border border-gray-100" />
+              <div key={n} className="bg-white dark:bg-slate-900 rounded-2xl h-64 animate-pulse border border-gray-100 dark:border-slate-800" />
             ))}
           </div>
         ) : documents.length === 0 ? (
-          <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center text-gray-400">
+          <div className="bg-white dark:bg-slate-900 border border-dashed border-gray-200 dark:border-slate-800 rounded-2xl p-8 text-center text-slate-500 dark:text-slate-400">
             Chưa có tài liệu nào sẵn sàng.
           </div>
         ) : (
@@ -234,7 +234,7 @@ useEffect(() => {
             {documents.map((doc) => (
               <div
                 key={doc.DocumentId}
-                className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col group relative"
+                className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col group relative"
               >
                 {/* NÚT YÊU THÍCH QUICK ACTION */}
                 <button
@@ -248,7 +248,7 @@ useEffect(() => {
                 {/* ẢNH BÌA TÀI LIỆU */}
                 <Link
                   href={`/student/documents/${doc.DocumentId}`}
-                  className="h-44 bg-gradient-to-tr from-gray-100 to-gray-50 border-b border-gray-100 flex items-center justify-center overflow-hidden relative"
+                  className="h-44 bg-gradient-to-tr from-gray-100 dark:from-slate-800 to-gray-50 dark:to-slate-900 border-b border-gray-100 dark:border-slate-800 flex items-center justify-center overflow-hidden relative"
                 >
                   {doc.CoverImageUrl ? (
                     <img
@@ -269,22 +269,22 @@ useEffect(() => {
                 {/* THÔNG TIN TÀI LIỆU */}
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5">
-                    <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                       {doc.DocumentType?.TypeName || "Chưa phân loại"}
                     </span>
                     <Link
                       href={`/student/documents/${doc.DocumentId}`}
-                      className="block text-sm font-bold text-gray-800 line-clamp-2 hover:text-blue-600 transition"
+                      className="block text-sm font-bold text-gray-800 dark:text-slate-100 line-clamp-2 hover:text-blue-600 transition"
                       title={doc.Title}
                     >
                       {doc.Title}
                     </Link>
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="text-xs text-gray-500 dark:text-slate-400 truncate">
                       {doc.Authors && doc.Authors.length > 0 ? doc.Authors.join(", ") : "Nhiều tác giả"}
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-gray-50 flex items-center justify-between text-[11px] text-gray-400">
+                  <div className="pt-2 border-t border-gray-50 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                     <span className="truncate max-w-[120px]">{doc.School.SchoolName}</span>
                     <span>{doc.PageCount ? `${doc.PageCount} tr.` : ""}</span>
                   </div>
