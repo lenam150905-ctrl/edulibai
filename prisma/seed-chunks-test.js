@@ -1,4 +1,4 @@
-const { PrismaClient } = require("@prisma/client");
+import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 // Hàm tạo vector giả lập có chiều sâu ngữ nghĩa (dimension = 4 để kiểm thử nhanh và trực quan)
