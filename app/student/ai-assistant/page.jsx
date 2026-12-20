@@ -278,7 +278,7 @@ if (!result.success) {
   }
 
   return (
-    <div className="relative bg-slate-50 text-slate-800 rounded-2xl border border-slate-200 overflow-hidden">
+    <div className="relative bg-slate-50 dark:bg-transparent text-slate-800 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
       <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-[1500px]">
         {mobileHistoryOpen && (
           <div
@@ -290,13 +290,13 @@ if (!result.success) {
 
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-72 shrink-0 flex-col border-r border-slate-200 bg-white p-5 transition-transform duration-200 md:static md:z-auto md:flex md:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 w-72 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 transition-transform duration-200 md:static md:z-auto md:flex md:translate-x-0 ${
             mobileHistoryOpen ? "flex translate-x-0" : "hidden -translate-x-full"
           }`}
         >
           <Link
             href="/student"
-            className="mb-7 flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-indigo-700"
+            className="mb-7 flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-300"
           >
             <ArrowLeft size={18} />
             Trang chủ sinh viên
@@ -307,8 +307,8 @@ if (!result.success) {
               <Bot size={25} />
             </div>
             <div>
-              <h1 className="font-bold text-slate-900">Trợ lý học tập</h1>
-              <p className="text-xs text-slate-500">EduLib AI · RAG</p>
+              <h1 className="font-bold text-slate-900 dark:text-slate-100">Trợ lý học tập</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">EduLib AI · RAG</p>
             </div>
           </div>
 
@@ -324,7 +324,7 @@ if (!result.success) {
 
           <div className="mt-8 flex min-h-0 flex-1 flex-col">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Lịch sử gần đây
               </p>
 
@@ -333,7 +333,7 @@ if (!result.success) {
                 onClick={loadHistory}
                 disabled={historyLoading}
                 title="Làm mới lịch sử"
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-indigo-700"
+                className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-700 dark:hover:text-indigo-300"
               >
                 <RefreshCw
                   size={15}
@@ -344,12 +344,12 @@ if (!result.success) {
 
             <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {historyLoading ? (
-                <div className="flex items-center gap-2 py-3 text-sm text-slate-400">
+                <div className="flex items-center gap-2 py-3 text-sm text-slate-500 dark:text-slate-400">
                   <LoaderCircle size={16} className="animate-spin" />
                   Đang tải lịch sử...
                 </div>
               ) : history.length === 0 ? (
-                <p className="text-sm leading-6 text-slate-400">
+                <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">
                   Chưa có cuộc trò chuyện nào.
                 </p>
               ) : (
@@ -359,10 +359,10 @@ if (!result.success) {
                     type="button"
                     onClick={() => restoreChat(chat)}
                     disabled={loading}
-                    className={`flex w-full items-start gap-2 rounded-xl p-3 text-left text-sm transition hover:bg-slate-100 disabled:opacity-50 ${
+                    className={`flex w-full items-start gap-2 rounded-xl p-3 text-left text-sm transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 ${
                       conversationId === chat.id
-                        ? "bg-indigo-50 text-indigo-800"
-                        : "text-slate-600"
+                        ? "bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
+                        : "text-slate-600 dark:text-slate-300"
                     }`}
                   >
                     <MessageSquare
@@ -373,7 +373,7 @@ if (!result.success) {
                       <span className="line-clamp-2 break-words">
                         {chat.title}
                       </span>
-                      <span className="mt-1 block text-xs text-slate-400">
+                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
                         {chat.messageCount} tin nhắn
                       </span>
                     </span>
@@ -396,22 +396,22 @@ if (!result.success) {
 
         {/* Chat area */}
         <section className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-4 md:px-8">
+          <header className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-4 md:px-8">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileHistoryOpen(true)}
-                className="md:hidden shrink-0 rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="md:hidden shrink-0 rounded-lg border border-slate-200 dark:border-slate-800 p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 aria-label="Mở lịch sử trò chuyện"
                 title="Lịch sử trò chuyện"
               >
                 <MessageSquare size={17} />
               </button>
               <div className="min-w-0">
-                <h2 className="font-bold text-slate-900 truncate">
+                <h2 className="font-bold text-slate-900 dark:text-slate-100 truncate">
                   Trợ lý học tập RAG AI
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500 truncate">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
                   Hỏi đáp dựa trên học liệu
                 </p>
               </div>
@@ -421,7 +421,7 @@ if (!result.success) {
               type="button"
               onClick={startNewChat}
               disabled={loading}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm transition hover:bg-slate-50 disabled:opacity-50"
+              className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               <Trash2 size={16} />
               <span className="hidden sm:inline">Làm mới</span>
@@ -438,11 +438,11 @@ if (!result.success) {
                   <Sparkles size={34} />
                 </div>
 
-                <h3 className="text-center text-2xl font-bold text-slate-900 md:text-3xl">
+                <h3 className="text-center text-2xl font-bold text-slate-900 dark:text-slate-100 md:text-3xl">
                   Hôm nay bạn muốn tìm hiểu gì?
                 </h3>
 
-                <p className="mx-auto mt-3 max-w-xl text-center leading-7 text-slate-500">
+                <p className="mx-auto mt-3 max-w-xl text-center leading-7 text-slate-500 dark:text-slate-400">
                   Đặt câu hỏi về học liệu, nhờ giải thích kiến thức hoặc tạo
                   câu hỏi ôn tập để hỗ trợ việc học.
                 </p>
@@ -454,7 +454,7 @@ if (!result.success) {
                       type="button"
                       onClick={() => sendMessage(item)}
                       disabled={loading}
-                      className="rounded-2xl border border-slate-200 bg-white p-4 text-left text-sm leading-6 transition hover:border-indigo-300 hover:bg-indigo-50 disabled:opacity-50"
+                      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-left text-sm leading-6 transition hover:border-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 disabled:opacity-50"
                     >
                       <Sparkles
                         size={17}
@@ -477,7 +477,7 @@ if (!result.success) {
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                         message.role === "user"
-                          ? "bg-slate-200 text-slate-700"
+                          ? "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"
                           : "bg-indigo-100 text-indigo-700"
                       }`}
                     >
@@ -492,7 +492,7 @@ if (!result.success) {
                       className={`max-w-[85%] min-w-0 rounded-2xl px-4 py-3 text-sm leading-7 ${
                         message.role === "user"
                           ? "whitespace-pre-wrap bg-indigo-700 text-white"
-                          : "border border-slate-200 bg-white text-slate-700"
+                          : "border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"
                       }`}
                     >
                       <div className="whitespace-pre-wrap break-words">
@@ -501,8 +501,8 @@ if (!result.success) {
 
                       {message.role === "assistant" &&
                         message.citations?.length > 0 && (
-                          <div className="mt-4 border-t border-slate-200 pt-3">
-                            <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                          <div className="mt-4 border-t border-slate-200 dark:border-slate-800 pt-3">
+                            <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                               <BookOpen size={15} />
                               Nguồn tham khảo
                             </p>
@@ -511,9 +511,9 @@ if (!result.success) {
                               {message.citations.map((source, index) => (
                                 <div
                                   key={`${source.chunkId ?? source.documentId ?? "source"}-${index}`}
-                                  className="rounded-lg bg-slate-50 p-3 text-xs leading-5"
+                                  className="rounded-lg bg-slate-50 dark:bg-slate-800 p-3 text-xs leading-5"
                                 >
-                                  <p className="flex items-start gap-2 font-semibold text-slate-700">
+                                  <p className="flex items-start gap-2 font-semibold text-slate-700 dark:text-slate-200">
                                     <FileText
                                       size={15}
                                       className="mt-0.5 shrink-0"
@@ -526,13 +526,13 @@ if (!result.success) {
                                   </p>
 
                                   {source.pageNumber != null && (
-                                    <p className="mt-1 text-slate-500">
+                                    <p className="mt-1 text-slate-500 dark:text-slate-400">
                                       Trang {source.pageNumber}
                                     </p>
                                   )}
 
                                   {source.snippet && (
-                                    <p className="mt-2 whitespace-pre-wrap text-slate-600">
+                                    <p className="mt-2 whitespace-pre-wrap text-slate-600 dark:text-slate-300">
                                       {source.snippet}
                                     </p>
                                   )}
@@ -546,7 +546,7 @@ if (!result.success) {
                 ))}
 
                 {loading && (
-                  <div className="flex items-center gap-3 text-sm text-slate-500">
+                  <div className="flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
                     <LoaderCircle
                       size={20}
                       className="animate-spin text-indigo-700"
@@ -585,14 +585,14 @@ if (!result.success) {
           </div>
 
           {/* Composer */}
-          <div className="border-t border-slate-200 bg-white p-4 md:px-8 md:py-5">
+          <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 md:px-8 md:py-5">
             <div className="mx-auto max-w-3xl">
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
                   sendMessage();
                 }}
-                className="flex items-end gap-3 rounded-2xl border border-slate-300 bg-slate-50 p-3 transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100"
+                className="flex items-end gap-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-100 p-3 transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 dark:focus-within:ring-indigo-900"
               >
                 <textarea
                   ref={questionRef}
@@ -611,7 +611,7 @@ if (!result.success) {
                   placeholder="Nhập câu hỏi của bạn..."
                   rows={2}
                   disabled={loading}
-                  className="max-h-36 min-h-12 flex-1 resize-y bg-transparent text-sm leading-6 outline-none disabled:opacity-60"
+                  className="max-h-36 min-h-12 flex-1 resize-y bg-transparent text-sm leading-6 outline-none disabled:opacity-60 dark:text-slate-100 dark:placeholder-slate-400"
                 />
 
                 <button
@@ -628,7 +628,7 @@ if (!result.success) {
                 </button>
               </form>
 
-              <p className="mt-2 text-center text-xs text-slate-400">
+              <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">
                 AI có thể trả lời chưa chính xác. Hãy đối chiếu với tài liệu
                 gốc.
               </p>
