@@ -119,7 +119,7 @@ export default function PersonalPage() {
   };
 
   const renderCover = (document) => (
-    <div className="flex h-44 items-center justify-center overflow-hidden border-b border-gray-100 bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="flex h-44 items-center justify-center overflow-hidden border-b border-gray-100 dark:border-slate-800 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-800 dark:to-slate-900">
       {document.CoverImageUrl ? (
         <img
           src={document.CoverImageUrl}
@@ -171,28 +171,28 @@ export default function PersonalPage() {
 
       {/* Thống kê */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-2xl">
               ❤️
             </div>
             <div>
-              <p className="text-sm text-gray-500">Tài liệu yêu thích</p>
-              <p className="text-2xl font-extrabold text-gray-800">
+              <p className="text-sm text-gray-500 dark:text-slate-400">Tài liệu yêu thích</p>
+              <p className="text-2xl font-extrabold text-gray-800 dark:text-slate-100">
                 {favorites.length}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">
               📖
             </div>
             <div>
-              <p className="text-sm text-gray-500">Tài liệu đã đọc gần đây</p>
-              <p className="text-2xl font-extrabold text-gray-800">
+              <p className="text-sm text-gray-500 dark:text-slate-400">Tài liệu đã đọc gần đây</p>
+              <p className="text-2xl font-extrabold text-gray-800 dark:text-slate-100">
                 {readingHistory.length}
               </p>
             </div>
@@ -201,15 +201,15 @@ export default function PersonalPage() {
       </section>
 
       {/* Tab điều hướng */}
-      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-        <div className="flex flex-wrap gap-2 border-b border-gray-100 p-3 md:p-4">
+      <section className="overflow-hidden rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <div className="flex flex-wrap gap-2 border-b border-gray-100 dark:border-slate-800 p-3 md:p-4">
           <button
             type="button"
             onClick={() => setActiveTab("favorites")}
             className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               activeTab === "favorites"
                 ? "bg-blue-600 text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
+                : "text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
             }`}
           >
             ❤️ Yêu thích ({favorites.length})
@@ -221,7 +221,7 @@ export default function PersonalPage() {
             className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               activeTab === "history"
                 ? "bg-blue-600 text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
+                : "text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
             }`}
           >
             📚 Lịch sử đọc ({readingHistory.length})
@@ -231,7 +231,7 @@ export default function PersonalPage() {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="ml-auto rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+            className="ml-auto rounded-xl border border-gray-200 dark:border-slate-800 px-3 py-2 text-sm font-semibold text-gray-600 dark:text-slate-300 transition hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             {loading ? "Đang tải..." : "↻ Làm mới"}
           </button>
@@ -243,7 +243,7 @@ export default function PersonalPage() {
               {[1, 2, 3].map((item) => (
                 <div
                   key={item}
-                  className="h-72 animate-pulse rounded-2xl bg-gray-100"
+                  className="h-72 animate-pulse rounded-2xl bg-gray-100 dark:bg-slate-800"
                 />
               ))}
             </div>
@@ -262,10 +262,10 @@ export default function PersonalPage() {
             favorites.length === 0 ? (
               <div className="py-14 text-center">
                 <div className="mb-3 text-5xl">💝</div>
-                <h2 className="font-bold text-gray-800">
+                <h2 className="font-bold text-gray-800 dark:text-slate-100">
                   Bạn chưa lưu tài liệu nào
                 </h2>
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
                   Hãy tìm tài liệu hữu ích và thêm vào danh sách yêu thích.
                 </p>
                 <Link
@@ -283,7 +283,7 @@ export default function PersonalPage() {
                   return (
                     <article
                       key={document.DocumentId}
-                      className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                      className="group relative overflow-hidden rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition hover:-translate-y-1 hover:shadow-lg"
                     >
                       {renderCover(document)}
 
@@ -308,7 +308,7 @@ export default function PersonalPage() {
                             {document.DocumentType || "Học liệu"}
                           </span>
                           {document.PageCount && (
-                            <span className="text-xs text-gray-400">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
                               {document.PageCount} trang
                             </span>
                           )}
@@ -316,22 +316,22 @@ export default function PersonalPage() {
 
                         <Link
                           href={`/student/documents/${document.DocumentId}`}
-                          className="line-clamp-2 block min-h-10 text-sm font-bold leading-5 text-gray-800 transition hover:text-blue-600"
+                          className="line-clamp-2 block min-h-10 text-sm font-bold leading-5 text-gray-800 dark:text-slate-100 transition hover:text-blue-600"
                         >
                           {document.Title}
                         </Link>
 
-                        <p className="line-clamp-1 text-xs text-gray-500">
+                        <p className="line-clamp-1 text-xs text-gray-500 dark:text-slate-400">
                           {document.Authors?.length
                             ? document.Authors.join(", ")
                             : "Chưa cập nhật tác giả"}
                         </p>
 
-                        <p className="line-clamp-1 text-xs text-gray-500">
+                        <p className="line-clamp-1 text-xs text-gray-500 dark:text-slate-400">
                           🏫 {document.School?.SchoolName || "Chưa rõ trường"}
                         </p>
 
-                        <div className="border-t border-gray-100 pt-3 text-xs text-gray-400">
+                        <div className="border-t border-gray-100 dark:border-slate-800 pt-3 text-xs text-slate-500 dark:text-slate-400">
                           Đã lưu: {formatDate(item.SavedAt)}
                         </div>
 
@@ -350,10 +350,10 @@ export default function PersonalPage() {
           ) : readingHistory.length === 0 ? (
             <div className="py-14 text-center">
               <div className="mb-3 text-5xl">📖</div>
-              <h2 className="font-bold text-gray-800">
+              <h2 className="font-bold text-gray-800 dark:text-slate-100">
                 Chưa có lịch sử đọc
               </h2>
-              <p className="mt-2 text-sm text-gray-500">
+              <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
                 Khi bạn đọc tài liệu và hệ thống lưu tiến độ, dữ liệu sẽ xuất
                 hiện tại đây.
               </p>
@@ -373,11 +373,11 @@ export default function PersonalPage() {
                 return (
                   <article
                     key={item.ReadingHistoryId}
-                    className="flex flex-col gap-4 rounded-2xl border border-gray-100 p-4 transition hover:border-blue-100 hover:shadow-sm sm:flex-row"
+                    className="flex flex-col gap-4 rounded-2xl border border-gray-100 dark:border-slate-800 p-4 transition hover:border-blue-100 hover:shadow-sm sm:flex-row"
                   >
                     <Link
                       href={`/student/documents/${document.DocumentId}`}
-                      className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50 sm:w-28"
+                      className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50 dark:bg-slate-800 sm:w-28"
                     >
                       {document.CoverImageUrl ? (
                         <img
@@ -395,19 +395,19 @@ export default function PersonalPage() {
                       <div>
                         <Link
                           href={`/student/documents/${document.DocumentId}`}
-                          className="line-clamp-2 text-base font-bold text-gray-800 hover:text-blue-600"
+                          className="line-clamp-2 text-base font-bold text-gray-800 dark:text-slate-100 hover:text-blue-600"
                         >
                           {document.Title}
                         </Link>
 
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                           🏫 {document.School || "Chưa rõ trường"}
                         </p>
                       </div>
 
                       <div>
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-gray-600">
+                          <span className="font-semibold text-gray-600 dark:text-slate-300">
                             Trang {item.LastPage || 1}
                             {document.PageCount
                               ? ` / ${document.PageCount}`
@@ -419,7 +419,7 @@ export default function PersonalPage() {
                         </div>
 
                         <div
-                          className="h-2 overflow-hidden rounded-full bg-gray-100"
+                          className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-slate-800"
                           role="progressbar"
                           aria-label={`Tiến độ đọc ${document.Title}`}
                           aria-valuenow={progress}
@@ -434,7 +434,7 @@ export default function PersonalPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           Lần đọc gần nhất: {formatDate(item.LastReadAt)}
                         </p>
 

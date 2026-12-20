@@ -61,7 +61,7 @@ export default function MyLibraryPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800 sm:px-6 lg:px-10">
+    <main className="min-h-screen bg-slate-50 dark:bg-transparent px-4 py-8 text-slate-800 dark:text-slate-100 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -77,7 +77,7 @@ export default function MyLibraryPage() {
               Lịch sử đọc
             </h1>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               Theo dõi tài liệu bạn đã đọc và tiếp tục từ vị trí gần nhất.
             </p>
           </div>
@@ -86,15 +86,15 @@ export default function MyLibraryPage() {
             type="button"
             onClick={loadHistory}
             disabled={loading}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium shadow-sm transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium shadow-sm transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Đang tải..." : "↻ Làm mới"}
           </button>
         </div>
 
         {!loading && !error && (
-          <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Tài liệu đã đọc</p>
+          <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <p className="text-sm text-slate-500 dark:text-slate-400">Tài liệu đã đọc</p>
             <p className="mt-1 text-3xl font-bold text-blue-600">
               {history.length}
             </p>
@@ -102,16 +102,16 @@ export default function MyLibraryPage() {
         )}
 
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
-            <p className="text-slate-500">Đang tải lịch sử đọc...</p>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-16 text-center">
+            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-slate-200 dark:border-slate-800 border-t-blue-600" />
+            <p className="text-slate-500 dark:text-slate-400">Đang tải lịch sử đọc...</p>
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-red-200 bg-white p-6 text-center">
+          <div className="rounded-xl border border-red-200 bg-white dark:bg-slate-900 p-6 text-center">
             <p className="font-semibold text-red-600">
               Không thể tải lịch sử đọc
             </p>
-            <p className="mt-2 text-sm text-slate-600">{error}</p>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
             <button
               type="button"
               onClick={loadHistory}
@@ -121,14 +121,14 @@ export default function MyLibraryPage() {
             </button>
           </div>
         ) : history.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-16 text-center shadow-sm">
             <div className="mb-4 text-5xl" aria-hidden="true">
               📚
             </div>
             <h2 className="text-lg font-semibold">
               Bạn chưa có lịch sử đọc
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
               Khi mở và đọc tài liệu, lịch sử đọc sẽ xuất hiện tại đây.
             </p>
             <Link
@@ -152,9 +152,9 @@ export default function MyLibraryPage() {
               return (
                 <article
                   key={item.ReadingHistoryId || doc.DocumentId || index}
-                  className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:flex-row sm:p-5"
+                  className="flex flex-col gap-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition hover:shadow-md sm:flex-row sm:p-5"
                 >
-                  <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 sm:w-28">
+                  <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800 sm:w-28">
                     {doc.CoverImageUrl ? (
                       <img
                         src={doc.CoverImageUrl}
@@ -188,19 +188,19 @@ export default function MyLibraryPage() {
                     </div>
 
                     {doc.Authors?.length > 0 && (
-                      <p className="mt-2 text-sm text-slate-600">
+                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                         Tác giả: {doc.Authors.join(", ")}
                       </p>
                     )}
 
                     {doc.School && (
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                         Đơn vị: {doc.School}
                       </p>
                     )}
 
                     <div className="mt-4">
-                      <div className="mb-2 flex justify-between text-xs text-slate-500">
+                      <div className="mb-2 flex justify-between text-xs text-slate-500 dark:text-slate-400">
                         <span>
                           Trang {item.LastPage || 0}
                           {doc.PageCount ? ` / ${doc.PageCount}` : ""}
@@ -209,7 +209,7 @@ export default function MyLibraryPage() {
                       </div>
 
                       <div
-                        className="h-2 overflow-hidden rounded-full bg-slate-100"
+                        className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
                         role="progressbar"
                         aria-label={`Tiến độ đọc ${doc.Title}`}
                         aria-valuenow={progress}
