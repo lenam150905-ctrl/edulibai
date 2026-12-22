@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo } from "react";
 
 const ToastContext = createContext(null);
 
@@ -28,14 +28,17 @@ export function ToastProvider({ children }) {
     [removeToast]
   );
 
-  const toast = {
-    success: (message, title = "Thao tác thành công") =>
-      addToast({ type: "success", title, message, duration: 3500 }),
-    error: (message, title = "Đã xảy ra lỗi") =>
-      addToast({ type: "error", title, message, duration: 5000 }),
-    info: (message, title = "Thông báo") =>
-      addToast({ type: "info", title, message, duration: 4000 }),
-  };
+  const toast = useMemo(
+    () => ({
+      success: (message, title = "Thao tác thành công") =>
+        addToast({ type: "success", title, message, duration: 3500 }),
+      error: (message, title = "Đã xảy ra lỗi") =>
+        addToast({ type: "error", title, message, duration: 5000 }),
+      info: (message, title = "Thông báo") =>
+        addToast({ type: "info", title, message, duration: 4000 }),
+    }),
+    [addToast]
+  );
 
   // Hỗ trợ window.notify cho các component con gọi nhanh mà không cần hook
   useEffect(() => {

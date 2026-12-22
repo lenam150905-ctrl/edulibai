@@ -12,6 +12,7 @@ import EduLibLogo from "@/components/EduLibLogo";
 import TokenAutoRefresher from "@/components/TokenAutoRefresher";
 import { useThemeLanguage } from "@/components/ThemeLanguageToggle";
 import { useResponsiveSidebar } from "@/components/useResponsiveSidebar";
+import "./student-theme.css";
 
 function StudentLayoutContent({ children }) {
   const pathname = usePathname();
@@ -136,7 +137,7 @@ function StudentLayoutContent({ children }) {
 
   return (
     <div
-      className="flex min-h-screen flex-col font-sans"
+      className="student-scope flex min-h-screen flex-col font-sans"
       style={{
         backgroundColor: colors.page,
         color: colors.text,

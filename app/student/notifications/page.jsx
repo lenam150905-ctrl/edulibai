@@ -102,10 +102,10 @@ export default function StudentNotificationsPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 bg-white p-6 rounded-2xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-gray-900">Hộp Thư Thông Báo Sinh Viên</h1>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">Hộp Thư Thông Báo Sinh Viên</h1>
             <span className="flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
               Thời gian thực
@@ -116,7 +116,7 @@ export default function StudentNotificationsPage() {
               </span>
             )}
           </div>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
             Theo dõi thông tin biến động tài khoản, tài liệu học tập mới và tin tức từ nhà trường.
           </p>
         </div>
@@ -140,7 +140,7 @@ export default function StudentNotificationsPage() {
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
             filter === "all"
               ? "bg-[#FF9800] text-white shadow-xs"
-              : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+              : "bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-800"
           }`}
         >
           Tất cả ({notifications.length})
@@ -150,7 +150,7 @@ export default function StudentNotificationsPage() {
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
             filter === "unread"
               ? "bg-[#FF9800] text-white shadow-xs"
-              : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+              : "bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-800"
           }`}
         >
           Chưa đọc ({unreadCount})
@@ -160,7 +160,7 @@ export default function StudentNotificationsPage() {
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
             filter === "read"
               ? "bg-[#FF9800] text-white shadow-xs"
-              : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+              : "bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-800"
           }`}
         >
           Đã đọc ({notifications.length - unreadCount})
@@ -168,25 +168,25 @@ export default function StudentNotificationsPage() {
       </div>
 
       {/* DANH SÁCH THÔNG BÁO */}
-      <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
         {loading ? (
-          <div className="p-12 text-center text-gray-400 text-xs">
+          <div className="p-12 text-center text-slate-500 dark:text-slate-400 text-xs">
             <span className="text-xl animate-spin inline-block mr-2">⏳</span>
             Đang tải thông báo...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-16 text-center text-gray-400 text-xs space-y-2">
+          <div className="p-16 text-center text-slate-500 dark:text-slate-400 text-xs space-y-2">
             <div className="text-3xl">📭</div>
-            <p className="font-semibold text-gray-600">Không có thông báo nào</p>
+            <p className="font-semibold text-gray-600 dark:text-slate-300">Không có thông báo nào</p>
             <p className="text-[11px]">Hộp thư của bạn đang trống.</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-gray-100 dark:divide-slate-800">
             {filtered.map((n) => (
               <div
                 key={n.notificationId}
                 className={`p-4 flex items-start justify-between gap-4 transition ${
-                  !n.isRead ? "bg-amber-50/20" : "hover:bg-gray-50/50"
+                  !n.isRead ? "bg-amber-50/20" : "hover:bg-gray-50/50 dark:hover:bg-slate-800/50"
                 }`}
               >
                 <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -217,7 +217,7 @@ export default function StudentNotificationsPage() {
                     <div className="flex items-center gap-2">
                       <h3
                         className={`text-xs ${
-                          !n.isRead ? "font-bold text-gray-900" : "font-semibold text-gray-700"
+                          !n.isRead ? "font-bold text-gray-900 dark:text-slate-100" : "font-semibold text-gray-700 dark:text-slate-200"
                         }`}
                       >
                         {n.title}
@@ -226,10 +226,10 @@ export default function StudentNotificationsPage() {
                         <span className="w-2 h-2 rounded-full bg-[#FF9800] shrink-0"></span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                    <p className="text-xs text-gray-600 dark:text-slate-300 mt-1 leading-relaxed">
                       {n.message}
                     </p>
-                    <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-400">
+                    <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-500 dark:text-slate-400">
                       <span>
                         {new Date(n.createdAt).toLocaleDateString("vi-VN", {
                           hour: "2-digit",
@@ -263,7 +263,7 @@ export default function StudentNotificationsPage() {
                   )}
                   <button
                     onClick={() => handleDeleteNotification(n.notificationId)}
-                    className="p-1 text-gray-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer text-xs"
+                    className="p-1 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer text-xs"
                     title="Xóa thông báo"
                   >
                     🗑️

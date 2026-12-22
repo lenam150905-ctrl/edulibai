@@ -190,7 +190,7 @@ export default function StudentDocumentDetailPage() {
       <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
         <Link
           href="/student/documents"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Quay lại kho học liệu
         </Link>
@@ -273,7 +273,7 @@ export default function StudentDocumentDetailPage() {
       <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
         <Link
           href="/student/documents"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Quay lại kho học liệu
         </Link>
@@ -304,7 +304,7 @@ export default function StudentDocumentDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/student/documents"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Quay lại kho học liệu
         </Link>
@@ -501,7 +501,7 @@ export default function StudentDocumentDetailPage() {
                 className={`rounded-lg px-2.5 py-1 ${
                   doc.Permissions?.CanView
                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                    : "bg-slate-100 text-slate-500"
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                 }`}
               >
                 {doc.Permissions?.CanView ? "✓ Được xem" : "✕ Không được xem"}
@@ -540,7 +540,7 @@ export default function StudentDocumentDetailPage() {
                       <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                         {file.FileName}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {file.FileExtension?.toUpperCase()} · {formatFileSize(file.FileSizeBytes)}
                       </p>
                     </div>
