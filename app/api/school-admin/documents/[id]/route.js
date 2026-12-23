@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
@@ -157,11 +159,25 @@ export async function DELETE(_request, { params }) {
     }
 
     const { id } = await params;
-    const docId = BigInt(id);
+    const rawId = String(id || "").trim();
+    if (!/^\d+$/.test(rawId)) {
+      return NextResponse.json(
+        { success: false, message: "Mã tài liệu không hợp lệ." },
+        { status: 400 }
+      );
+    }
+    const docId = BigInt(rawId);
 
     const existingDoc = await prisma.document.findUnique({
       where: { DocumentId: docId },
-      select: { DocumentId: true, SchoolId: true, Title: true, DocumentCode: true, OwnerUserId: true },
+      select: {
+        DocumentId: true,
+        SchoolId: true,
+        Title: true,
+        DocumentCode: true,
+        OwnerUserId: true,
+        DocumentFile: { select: { StorageKey: true } },
+      },
     });
 
     if (!existingDoc) {
@@ -178,15 +194,42 @@ export async function DELETE(_request, { params }) {
       );
     }
 
-    await prisma.document.delete({
-      where: { DocumentId: docId },
-    });
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.messageSource.deleteMany({
+          where: {
+            OR: [{ DocumentId: docId }, { DocumentChunk: { DocumentId: docId } }],
+          },
+        });
+        await tx.downloadHistory.deleteMany({ where: { DocumentId: docId } });
+        await tx.documentProcessing.deleteMany({ where: { DocumentId: docId } });
+        await tx.documentChunk.deleteMany({ where: { DocumentId: docId } });
+        await tx.documentVersion.deleteMany({ where: { DocumentId: docId } });
+        await tx.documentFile.deleteMany({ where: { DocumentId: docId } });
+        await tx.document.delete({ where: { DocumentId: docId } });
+      },
+      { maxWait: 10000, timeout: 30000 }
+    );
 
-    await notifyDocumentChange({
-      action: "DELETE",
-      document: existingDoc,
-      performedBy: user,
-    });
+    for (const f of existingDoc.DocumentFile || []) {
+      try {
+        const rel = String(f.StorageKey || "").replace(/^\/+/, "");
+        if (rel) {
+          const fullPath = path.join(process.cwd(), "public", rel);
+          if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+        }
+      } catch {}
+    }
+
+    try {
+      await notifyDocumentChange({
+        action: "DELETE",
+        document: existingDoc,
+        performedBy: user,
+      });
+    } catch (notifyErr) {
+      console.warn("Lỗi gửi thông báo sau khi xóa tài liệu:", notifyErr.message);
+    }
 
     return NextResponse.json({
       success: true,
