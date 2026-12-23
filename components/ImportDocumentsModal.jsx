@@ -16,6 +16,7 @@ export default function ImportDocumentsModal({
   const [excelFile, setExcelFile] = useState(null);
   const [pdfFiles, setPdfFiles] = useState([]);
   const [importing, setImporting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
   const [result, setResult] = useState(null);
 
   if (!isOpen) return null;
@@ -29,9 +30,25 @@ export default function ImportDocumentsModal({
   };
 
   const handlePdfChange = (e) => {
-    const files = Array.from(e.target.files || []);
-    setPdfFiles(files);
-    setResult(null);
+    const newFiles = Array.from(e.target.files || []);
+    if (newFiles.length > 0) {
+      setPdfFiles((prev) => {
+        const merged = [...prev];
+        for (const f of newFiles) {
+          const exists = merged.some(
+            (x) => x.name === f.name && x.size === f.size
+          );
+          if (!exists) merged.push(f);
+        }
+        return merged;
+      });
+      setResult(null);
+    }
+    if (pdfInputRef.current) pdfInputRef.current.value = "";
+  };
+
+  const removePdfAt = (idx) => {
+    setPdfFiles((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleUpload = async (e) => {
@@ -42,6 +59,7 @@ export default function ImportDocumentsModal({
     }
 
     setImporting(true);
+    setUploadProgress("Đang đọc file Excel và tạo danh sách học liệu...");
     setResult(null);
 
     try {
@@ -49,9 +67,6 @@ export default function ImportDocumentsModal({
       formData.append("file", excelFile);
       if (schoolId && schoolId !== "all") {
         formData.append("schoolId", schoolId);
-      }
-      for (const pdf of pdfFiles) {
-        formData.append("pdfFiles", pdf);
       }
 
       const res = await fetch("/api/documents/import", {
@@ -70,9 +85,9 @@ export default function ImportDocumentsModal({
       if (!res.ok || !json?.success) {
         const fallbackMsg =
           res.status === 413
-            ? "Tổng dung lượng file tải lên vượt quá giới hạn cho phép của máy chủ."
+            ? "Dung lượng file tải lên vượt quá giới hạn cho phép của máy chủ."
             : res.status === 504
-            ? "Máy chủ xử lý quá thời gian (Timeout). Vui lòng chia nhỏ số lượng sách/PDF mỗi lần nhập."
+            ? "Máy chủ xử lý quá thời gian (Timeout). Vui lòng chia nhỏ số lượng sách mỗi lần nhập."
             : `Lỗi máy chủ (${res.status}). Vui lòng thử lại.`;
         toast.error(json?.message || fallbackMsg);
         if (json?.errors) {
@@ -85,13 +100,92 @@ export default function ImportDocumentsModal({
         return;
       }
 
-      toast.success(json.message);
-      setResult(json.data);
+      const importData = json.data || {};
+      const createdDocs = Array.isArray(importData.createdDocs) ? importData.createdDocs : [];
+      const errorsList = Array.isArray(importData.errors) ? [...importData.errors] : [];
+      let uploadedPdfCount = 0;
+
+      if (pdfFiles.length > 0 && createdDocs.length > 0) {
+        const pdfMap = new Map();
+        for (const pdf of pdfFiles) {
+          const norm = pdf.name.normalize("NFC").trim().toLowerCase();
+          pdfMap.set(norm, pdf);
+          const withoutExt = norm.replace(/\.pdf$/i, "");
+          if (withoutExt && !pdfMap.has(withoutExt)) {
+            pdfMap.set(withoutExt, pdf);
+          }
+        }
+
+        const docsWithPdf = createdDocs.filter((d) => d.pdfFileName);
+        for (let i = 0; i < docsWithPdf.length; i++) {
+          const doc = docsWithPdf[i];
+          const key = doc.pdfFileName.normalize("NFC").trim().toLowerCase();
+          const matchedPdf =
+            pdfMap.get(key) || pdfMap.get(key.replace(/\.pdf$/i, ""));
+
+          if (!matchedPdf) {
+            errorsList.push(
+              `Sách "${doc.title}": Không tìm thấy file PDF "${doc.pdfFileName}" trong danh sách đã chọn.`
+            );
+            continue;
+          }
+
+          setUploadProgress(
+            `Đang tải file PDF (${i + 1}/${docsWithPdf.length}): ${matchedPdf.name}...`
+          );
+
+          const verPayload = new FormData();
+          verPayload.append("file", matchedPdf);
+          verPayload.append("changeNote", "Đính kèm PDF khi nhập hàng loạt từ Excel");
+
+          try {
+            const verRes = await fetch(`/api/documents/${doc.documentId}/versions`, {
+              method: "POST",
+              body: verPayload,
+            });
+            const verRaw = await verRes.text();
+            let verJson = null;
+            try {
+              verJson = verRaw ? JSON.parse(verRaw) : null;
+            } catch {
+              verJson = null;
+            }
+
+            if (verRes.ok && verJson?.success) {
+              uploadedPdfCount++;
+            } else {
+              const reason =
+                verRes.status === 413
+                  ? "File vượt quá 4.5 MB (giới hạn máy chủ Vercel)."
+                  : verJson?.message || `Lỗi máy chủ (HTTP ${verRes.status}).`;
+              errorsList.push(`Sách "${doc.title}" (${matchedPdf.name}): ${reason}`);
+            }
+          } catch {
+            errorsList.push(
+              `Sách "${doc.title}" (${matchedPdf.name}): Lỗi kết nối khi tải file PDF.`
+            );
+          }
+        }
+      }
+
+      const finalResult = {
+        ...importData,
+        matchedPdfCount: uploadedPdfCount,
+        skippedCount: errorsList.length,
+        errors: errorsList,
+      };
+      setResult(finalResult);
+      toast.success(
+        `Đã nhập ${importData.importedCount || 0} học liệu${
+          uploadedPdfCount > 0 ? ` và đính kèm ${uploadedPdfCount} file PDF` : ""
+        }!`
+      );
       if (onSuccess) onSuccess();
     } catch {
       toast.error("Lỗi kết nối máy chủ khi nhập học liệu.");
     } finally {
       setImporting(false);
+      setUploadProgress("");
     }
   };
 
@@ -172,9 +266,31 @@ export default function ImportDocumentsModal({
               className="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 border border-gray-200 rounded-xl p-1.5 cursor-pointer"
             />
             {pdfFiles.length > 0 && (
-              <p className="text-[11px] text-blue-600 mt-1 font-medium">
-                Đã chọn {pdfFiles.length} file PDF (hệ thống tự ghép theo tên file trong Excel).
-              </p>
+              <div className="mt-2 space-y-1">
+                <p className="text-[11px] text-blue-600 font-medium">
+                  Đã chọn {pdfFiles.length} file PDF (từng file sẽ được tải lên và ghép theo tên trong Excel):
+                </p>
+                <div className="max-h-24 overflow-y-auto space-y-1 pr-1">
+                  {pdfFiles.map((f, idx) => (
+                    <div
+                      key={`${f.name}-${f.size}`}
+                      className="flex items-center justify-between gap-2 text-[11px] bg-blue-50/70 px-2.5 py-1 rounded-lg text-blue-900"
+                    >
+                      <span className="truncate">
+                        📄 {f.name} ({(f.size / (1024 * 1024)).toFixed(2)} MB)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removePdfAt(idx)}
+                        disabled={importing}
+                        className="text-rose-600 hover:text-rose-800 font-bold shrink-0 cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
 
@@ -216,7 +332,7 @@ export default function ImportDocumentsModal({
               disabled={importing || !excelFile}
               className="px-4 py-2 text-xs font-semibold text-white bg-[#FF9800] hover:bg-orange-600 disabled:opacity-50 rounded-xl cursor-pointer transition"
             >
-              {importing ? "Đang xử lý & băm dữ liệu..." : "Bắt đầu Import"}
+              {importing ? uploadProgress || "Đang xử lý & băm dữ liệu..." : "Bắt đầu Import"}
             </button>
           </div>
         </form>

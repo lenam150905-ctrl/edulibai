@@ -161,16 +161,21 @@ export async function POST(request) {
       ? targetSchoolIdParam
       : currentUser.schoolId || null;
 
-    // Lập bản đồ các file PDF tải kèm theo tên file (không phân biệt hoa/thường)
+    // Lập bản đồ các file PDF tải kèm theo tên file (chuẩn hóa NFC, khớp cả có và không có đuôi .pdf)
     const pdfMap = new Map();
     for (const pdf of uploadedPdfs) {
       if (pdf && typeof pdf === "object" && pdf.name && pdf.size > 0) {
-        pdfMap.set(pdf.name.trim().toLowerCase(), pdf);
+        const normName = pdf.name.normalize("NFC").trim().toLowerCase();
+        pdfMap.set(normName, pdf);
+        const withoutExt = normName.replace(/\.pdf$/i, "");
+        if (withoutExt && !pdfMap.has(withoutExt)) {
+          pdfMap.set(withoutExt, pdf);
+        }
       }
     }
 
     const excelBuffer = Buffer.from(await excelFile.arrayBuffer());
-    const workbook = XLSX.read(excelBuffer, { type: "buffer" });
+    const workbook = XLSX.read(excelBuffer, { type: "buffer", codepage: 65001 });
     const firstSheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
     const rawRows = XLSX.utils.sheet_to_json(worksheet);
@@ -219,6 +224,13 @@ export async function POST(request) {
     for (let i = 0; i < rawRows.length; i++) {
       const row = rawRows[i];
       const rowIndex = i + 2;
+
+      const hasAnyValue = Object.values(row || {}).some(
+        (v) => String(v ?? "").trim() !== ""
+      );
+      if (!hasAnyValue) {
+        continue;
+      }
 
       const title = (
         row["Tiêu đề (*)"] ||
@@ -317,7 +329,9 @@ export async function POST(request) {
       let fileRecordData = null;
 
       if (pdfFileName) {
-        const matchedPdf = pdfMap.get(pdfFileName.toLowerCase());
+        const normPdfKey = pdfFileName.normalize("NFC").trim().toLowerCase();
+        const matchedPdf =
+          pdfMap.get(normPdfKey) || pdfMap.get(normPdfKey.replace(/\.pdf$/i, ""));
         if (matchedPdf) {
           const pdfBuffer = Buffer.from(await matchedPdf.arrayBuffer());
 
@@ -359,10 +373,15 @@ export async function POST(request) {
             UploadedBy: userId,
             IsActive: true,
           };
+        } else if (pdfMap.size > 0) {
+          skippedRecords.push(
+            `Dòng ${rowIndex} ("${title}"): Không tìm thấy file PDF "${pdfFileName}" trong danh sách đã chọn.`
+          );
         }
       }
 
       preparedDocs.push({
+        pdfFileName,
         docData: {
           DocumentCode: docCode,
           SchoolId: resolvedSchoolId,
@@ -396,6 +415,7 @@ export async function POST(request) {
     const BATCH_SIZE = 25;
     const createdDocIds = [];
     const docIdHasFileMap = new Map();
+    const createdDocsSummary = [];
 
     try {
       for (let i = 0; i < preparedDocs.length; i += BATCH_SIZE) {
@@ -418,6 +438,12 @@ export async function POST(request) {
               const docId = docIdByCode.get(item.docData.DocumentCode);
               createdDocIds.push(docId);
               docIdHasFileMap.set(docId.toString(), Boolean(item.fileRecordData));
+              createdDocsSummary.push({
+                documentId: docId.toString(),
+                documentCode: item.docData.DocumentCode,
+                title: item.docData.Title,
+                pdfFileName: item.pdfFileName || "",
+              });
 
               if (item.fileRecordData) {
                 filesToInsert.push({
@@ -545,6 +571,7 @@ export async function POST(request) {
         matchedPdfCount: successfulMatchedPdfCount,
         skippedCount: skippedRecords.length,
         processingMode: "INLINE",
+        createdDocs: createdDocsSummary,
         errors: skippedRecords,
       },
     });
