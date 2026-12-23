@@ -88,12 +88,12 @@ export async function PATCH(request, { params }) {
           data: { IsActive: false },
         });
 
-        if (body.licenseId) {
+        if (body.licenseId && /^\d+$/.test(String(body.licenseId).trim())) {
           await tx.documentAccess.create({
             data: {
               DocumentId: docId,
               SchoolId: existingDoc.SchoolId,
-              LicenseId: BigInt(body.licenseId),
+              LicenseId: BigInt(String(body.licenseId).trim()),
               AccessType: "LICENSE",
               GrantedBy: BigInt(user.userId),
               IsActive: true,
@@ -109,7 +109,7 @@ export async function PATCH(request, { params }) {
       if (body.tags !== undefined) {
         await syncDocumentTags(tx, docId, existingDoc.SchoolId, parseTagNames(body.tags));
       }
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     await notifyDocumentChange({
       action: "UPDATE",

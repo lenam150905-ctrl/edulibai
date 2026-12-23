@@ -12,6 +12,12 @@ import { parseAuthorNames, syncDocumentAuthors } from "@/lib/documents/author-he
 import { parseTagNames, syncDocumentTags } from "@/lib/documents/tag-helpers";
 import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
+export const maxDuration = 60;
+
+function stripNullBytes(val) {
+  return typeof val === "string" ? val.replace(/\u0000/g, "") : "";
+}
+
 // Hàm hỗ trợ tự động sinh mã tài liệu (VD: DO000004)
 async function generateNextDocumentCode() {
   const lastDoc = await prisma.document.findFirst({
@@ -395,7 +401,7 @@ export async function POST(request) {
         });
         if (!contentModeration.allowed) {
           try {
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+            if (savedFilePath && fs.existsSync(savedFilePath)) fs.unlinkSync(savedFilePath);
           } catch {}
           return NextResponse.json(
             {
@@ -408,15 +414,17 @@ export async function POST(request) {
           );
         }
 
-        const cleaned = cleanExtractedText(text);
+        const cleaned = cleanExtractedText(stripNullBytes(text));
         const generatedChunks = chunkText(cleaned, 1000, 150);
 
-        chunksToSave = generatedChunks.map((c) => ({
-          ChunkIndex: c.chunkIndex,
-          Content: c.content,
-          TokenCount: c.tokenCount,
-          PageNumber: Math.min(Math.floor(c.chunkIndex / 2) + 1, numPages || 1),
-        }));
+        chunksToSave = generatedChunks
+          .map((c) => ({
+            ChunkIndex: c.chunkIndex,
+            Content: stripNullBytes(c.content),
+            TokenCount: c.tokenCount,
+            PageNumber: Math.min(Math.floor(c.chunkIndex / 2) + 1, numPages || 1),
+          }))
+          .filter((c) => c.Content.trim().length > 0);
       } catch (err) {
         console.warn("Không thể trích xuất text từ PDF:", err.message);
         try {

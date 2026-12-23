@@ -9,6 +9,8 @@ import { generateEmbeddingsBatch } from "@/lib/rag/embedding-client";
 import { floatArrayToBuffer } from "@/lib/search/vector-utils";
 import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
+export const maxDuration = 60;
+
 function stripNullBytes(str) {
   return typeof str === "string" ? str.replace(/\u0000/g, "") : "";
 }
