@@ -10,6 +10,33 @@ import { extractTextFromPDF } from "@/lib/rag/pdf-chunker";
 import { notifyDocumentChange } from "@/lib/notifications/notify";
 import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
+export const maxDuration = 60;
+
+function safeUnlink(filePath) {
+  try {
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  } catch {
+    // Bỏ qua lỗi xóa file trên môi trường read-only (Vercel Serverless)
+  }
+}
+
+async function rollbackDocuments(docIds) {
+  if (!docIds || docIds.length === 0) return;
+  const bigIntIds = docIds.map((id) => BigInt(id));
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.messageSource.deleteMany({ where: { DocumentId: { in: bigIntIds } } });
+      await tx.documentProcessing.deleteMany({ where: { DocumentId: { in: bigIntIds } } });
+      await tx.documentChunk.deleteMany({ where: { DocumentId: { in: bigIntIds } } });
+      await tx.documentFile.deleteMany({ where: { DocumentId: { in: bigIntIds } } });
+      await tx.document.deleteMany({ where: { DocumentId: { in: bigIntIds } } });
+    },
+    { maxWait: 10000, timeout: 30000 }
+  );
+}
+
 /**
  * Lấy số thứ tự DocumentCode lớn nhất hiện có trong CSDL
  */
@@ -186,6 +213,7 @@ export async function POST(request) {
     let startDocNumber = await getStartingDocumentNumber();
     const skippedRecords = [];
     const preparedDocs = [];
+    const writtenFilePaths = [];
     let matchedPdfCount = 0;
 
     for (let i = 0; i < rawRows.length; i++) {
@@ -308,11 +336,13 @@ export async function POST(request) {
           matchedPdfCount++;
           const safeOriginalName = matchedPdf.name.replace(/[^a-zA-Z0-9.-]/g, "_");
           const savedFileName = `${docCode}_${Date.now()}_${safeOriginalName}`;
+          const savedFilePath = path.join(uploadDir, savedFileName);
           try {
             if (!fs.existsSync(uploadDir)) {
               fs.mkdirSync(uploadDir, { recursive: true });
             }
-            fs.writeFileSync(path.join(uploadDir, savedFileName), pdfBuffer);
+            fs.writeFileSync(savedFilePath, pdfBuffer);
+            writtenFilePaths.push(savedFilePath);
           } catch (fsErr) {
             console.warn("Bỏ qua ghi file cục bộ khi import (read-only fs):", fsErr.message);
           }
@@ -363,125 +393,158 @@ export async function POST(request) {
       );
     }
 
-    const BATCH_SIZE = 100;
+    const BATCH_SIZE = 25;
     const createdDocIds = [];
+    const docIdHasFileMap = new Map();
 
-    for (let i = 0; i < preparedDocs.length; i += BATCH_SIZE) {
-      const batch = preparedDocs.slice(i, i + BATCH_SIZE);
-      await prisma.$transaction(async (tx) => {
-        const createdDocs = await tx.document.createManyAndReturn({
-          data: batch.map((item) => item.docData),
-          select: { DocumentId: true, DocumentCode: true },
-        });
-
-        const docIdByCode = new Map(
-          createdDocs.map((d) => [d.DocumentCode, d.DocumentId])
-        );
-
-        const filesToInsert = [];
-        const processingsToInsert = [];
-
-        for (const item of batch) {
-          const docId = docIdByCode.get(item.docData.DocumentCode);
-          createdDocIds.push(docId);
-
-          if (item.fileRecordData) {
-            filesToInsert.push({
-              ...item.fileRecordData,
-              DocumentId: docId,
+    try {
+      for (let i = 0; i < preparedDocs.length; i += BATCH_SIZE) {
+        const batch = preparedDocs.slice(i, i + BATCH_SIZE);
+        await prisma.$transaction(
+          async (tx) => {
+            const createdDocs = await tx.document.createManyAndReturn({
+              data: batch.map((item) => item.docData),
+              select: { DocumentId: true, DocumentCode: true },
             });
-          }
 
-          processingsToInsert.push({
-            DocumentId: docId,
-            Status: "PENDING",
-            CurrentStep: "STEP_1_VALIDATE",
-            RetryCount: 0,
-          });
-        }
+            const docIdByCode = new Map(
+              createdDocs.map((d) => [d.DocumentCode, d.DocumentId])
+            );
 
-        if (filesToInsert.length > 0) {
-          await tx.documentFile.createMany({ data: filesToInsert });
-        }
+            const filesToInsert = [];
+            const processingsToInsert = [];
 
-        await tx.documentProcessing.createMany({ data: processingsToInsert });
-      });
+            for (const item of batch) {
+              const docId = docIdByCode.get(item.docData.DocumentCode);
+              createdDocIds.push(docId);
+              docIdHasFileMap.set(docId.toString(), Boolean(item.fileRecordData));
+
+              if (item.fileRecordData) {
+                filesToInsert.push({
+                  ...item.fileRecordData,
+                  DocumentId: docId,
+                });
+              }
+
+              processingsToInsert.push({
+                DocumentId: docId,
+                Status: "PENDING",
+                CurrentStep: "STEP_1_VALIDATE",
+                RetryCount: 0,
+              });
+            }
+
+            if (filesToInsert.length > 0) {
+              await tx.documentFile.createMany({ data: filesToInsert });
+            }
+
+            await tx.documentProcessing.createMany({ data: processingsToInsert });
+          },
+          { maxWait: 10000, timeout: 60000 }
+        );
+      }
+    } catch (txError) {
+      for (const filePath of writtenFilePaths) {
+        safeUnlink(filePath);
+      }
+      try {
+        await rollbackDocuments(createdDocIds);
+      } catch (rollbackErr) {
+        console.error("Lỗi rollback khi insert batch thất bại:", rollbackErr);
+      }
+      throw txError;
     }
 
-    // Nếu số lượng ít (<= 3 cuốn) thì xử lý xong luôn; nhiều hơn thì đẩy chạy nền tránh timeout
-    const isInline = createdDocIds.length <= 3;
+    // Xử lý đồng bộ toàn bộ hàng đợi trên Vercel Serverless để tránh mất tiến trình nền
+    let queueResults = [];
+    try {
+      queueResults = await processDocumentsQueue(createdDocIds);
+    } catch (queueError) {
+      for (const filePath of writtenFilePaths) {
+        safeUnlink(filePath);
+      }
+      try {
+        await rollbackDocuments(createdDocIds);
+      } catch (rollbackErr) {
+        console.error("Lỗi rollback khi xử lý RAG batch thất bại:", rollbackErr);
+      }
+      throw queueError;
+    }
+
+    const failedItems = queueResults.filter((r) => !r.success);
     let successCount = preparedDocs.length;
-    if (isInline) {
-      const queueResults = await processDocumentsQueue(createdDocIds);
-      const failedItems = queueResults.filter((r) => !r.success);
-      if (failedItems.length > 0) {
-        const failedIds = failedItems.map((f) => BigInt(f.documentId));
-        const failedFiles = await prisma.documentFile.findMany({
-          where: { DocumentId: { in: failedIds } },
-          select: { StorageKey: true },
-        });
-        for (const f of failedFiles) {
-          try {
-            const rel = String(f.StorageKey || "").replace(/^\/+/, "");
-            const fullPath = path.join(process.cwd(), "public", rel);
-            if (rel && fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
-          } catch {}
-        }
-        await prisma.$transaction(async (tx) => {
-          await tx.documentProcessing.deleteMany({ where: { DocumentId: { in: failedIds } } });
-          await tx.documentChunk.deleteMany({ where: { DocumentId: { in: failedIds } } });
-          await tx.documentFile.deleteMany({ where: { DocumentId: { in: failedIds } } });
-          await tx.document.deleteMany({ where: { DocumentId: { in: failedIds } } });
-        });
-        for (const f of failedItems) {
-          skippedRecords.push(`Tài liệu ID ${f.documentId} xử lý lỗi và đã được gỡ khỏi thư viện: ${f.error}`);
-        }
-        successCount = Math.max(0, preparedDocs.length - failedItems.length);
-        if (successCount === 0) {
-          return NextResponse.json(
-            {
-              success: false,
-              message: "Tất cả học liệu đều gặp lỗi khi xử lý nên chưa được lưu vào thư viện.",
-              errors: skippedRecords,
-            },
-            { status: 400 }
-          );
+    let successfulMatchedPdfCount = matchedPdfCount;
+
+    if (failedItems.length > 0) {
+      const failedIds = failedItems.map((f) => BigInt(f.documentId));
+      const failedIdSet = new Set(failedItems.map((f) => String(f.documentId)));
+      const failedFiles = await prisma.documentFile.findMany({
+        where: { DocumentId: { in: failedIds } },
+        select: { StorageKey: true },
+      });
+      for (const f of failedFiles) {
+        const rel = String(f.StorageKey || "").replace(/^\/+/, "");
+        if (rel) {
+          safeUnlink(path.join(process.cwd(), "public", rel));
         }
       }
-    } else {
-      void processDocumentsQueue(createdDocIds).catch((err) =>
-        console.error("Lỗi xử lý nền batch import:", err)
-      );
+      await rollbackDocuments(failedIds);
+
+      for (const f of failedItems) {
+        skippedRecords.push(
+          `Tài liệu ID ${f.documentId} xử lý lỗi và đã được gỡ khỏi thư viện: ${f.error}`
+        );
+      }
+
+      successCount = Math.max(0, preparedDocs.length - failedItems.length);
+      successfulMatchedPdfCount = 0;
+      for (const [docIdStr, hasFile] of docIdHasFileMap.entries()) {
+        if (hasFile && !failedIdSet.has(docIdStr)) {
+          successfulMatchedPdfCount++;
+        }
+      }
+
+      if (successCount === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Tất cả học liệu đều gặp lỗi khi xử lý nên chưa được lưu vào thư viện.",
+            errors: skippedRecords,
+          },
+          { status: 400 }
+        );
+      }
     }
 
-    await notifyDocumentChange({
-      action: "IMPORT",
-      document: {
-        Title: "Import Excel",
-        SchoolId: preparedDocs[0]?.docData?.SchoolId || fallbackSchoolId,
-        Visibility: preparedDocs.some((d) => d.docData.Visibility === "PUBLIC")
-          ? "PUBLIC"
-          : "SCHOOL",
-      },
-      performedBy: currentUser,
-      details: `${preparedDocs.length} học liệu mới`,
-    });
+    try {
+      await notifyDocumentChange({
+        action: "IMPORT",
+        document: {
+          Title: "Import Excel",
+          SchoolId: preparedDocs[0]?.docData?.SchoolId || fallbackSchoolId,
+          Visibility: preparedDocs.some((d) => d.docData.Visibility === "PUBLIC")
+            ? "PUBLIC"
+            : "SCHOOL",
+        },
+        performedBy: currentUser,
+        details: `${successCount} học liệu mới`,
+      });
+    } catch (notifyErr) {
+      console.warn("Lỗi gửi thông báo sau batch import:", notifyErr?.message);
+    }
 
     return NextResponse.json({
       success: true,
-      message: isInline
-        ? `Đã nhập và xử lý RAG hoàn tất ${preparedDocs.length} học liệu${
-            matchedPdfCount > 0 ? ` (kèm ${matchedPdfCount} file PDF)` : ""
-          }!`
-        : `Đã tiếp nhận ${preparedDocs.length} học liệu${
-            matchedPdfCount > 0 ? ` (kèm ${matchedPdfCount} file PDF)` : ""
-          }. Hệ thống đang trích xuất & tạo Embedding ở chế độ nền!`,
+      message: `Đã nhập và xử lý RAG hoàn tất ${successCount} học liệu${
+        successfulMatchedPdfCount > 0 ? ` (kèm ${successfulMatchedPdfCount} file PDF)` : ""
+      }!`,
       data: {
         totalRows: rawRows.length,
-        importedCount: preparedDocs.length,
-        matchedPdfCount,
+        importedCount: successCount,
+        matchedPdfCount: successfulMatchedPdfCount,
         skippedCount: skippedRecords.length,
-        processingMode: isInline ? "INLINE" : "BACKGROUND",
+        processingMode: "INLINE",
         errors: skippedRecords,
       },
     });

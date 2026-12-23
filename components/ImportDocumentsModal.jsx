@@ -59,21 +59,35 @@ export default function ImportDocumentsModal({
         body: formData,
       });
 
-      const json = await res.json();
-      if (json.success) {
-        toast.success(json.message);
-        setResult(json.data);
-        if (onSuccess) onSuccess();
-      } else {
-        toast.error(json.message || "Lỗi khi nhập học liệu hàng loạt.");
-        if (json.errors) {
+      const rawText = await res.text();
+      let json = null;
+      try {
+        json = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        json = null;
+      }
+
+      if (!res.ok || !json?.success) {
+        const fallbackMsg =
+          res.status === 413
+            ? "Tổng dung lượng file tải lên vượt quá giới hạn cho phép của máy chủ."
+            : res.status === 504
+            ? "Máy chủ xử lý quá thời gian (Timeout). Vui lòng chia nhỏ số lượng sách/PDF mỗi lần nhập."
+            : `Lỗi máy chủ (${res.status}). Vui lòng thử lại.`;
+        toast.error(json?.message || fallbackMsg);
+        if (json?.errors) {
           setResult({
             errors: json.errors,
             importedCount: 0,
             skippedCount: json.errors.length,
           });
         }
+        return;
       }
+
+      toast.success(json.message);
+      setResult(json.data);
+      if (onSuccess) onSuccess();
     } catch {
       toast.error("Lỗi kết nối máy chủ khi nhập học liệu.");
     } finally {
@@ -106,8 +120,10 @@ export default function ImportDocumentsModal({
             </div>
           </div>
           <button
+            type="button"
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 font-bold p-1 cursor-pointer"
+            disabled={importing}
+            className="text-gray-400 hover:text-gray-600 disabled:opacity-50 font-bold p-1 cursor-pointer"
           >
             ✕
           </button>

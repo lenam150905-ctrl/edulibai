@@ -9,6 +9,19 @@ import { generateEmbeddingsBatch } from "@/lib/rag/embedding-client";
 import { floatArrayToBuffer } from "@/lib/search/vector-utils";
 import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
+function stripNullBytes(str) {
+  return typeof str === "string" ? str.replace(/\u0000/g, "") : "";
+}
+
+function getSafeErrorDetail(error) {
+  const raw = String(error?.message || "Unknown error")
+    .replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, "[REDACTED_DB_URL]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 240);
+  return error?.code ? `${error.code}: ${raw}` : raw;
+}
+
 /**
  * GET /api/documents/[id]/versions - Lấy lịch sử các phiên bản của tài liệu
  */
@@ -16,6 +29,12 @@ export async function GET(request, { params }) {
   try {
     await requireAuth();
     const { id } = await params;
+    if (!id || !/^\d+$/.test(String(id))) {
+      return NextResponse.json(
+        { success: false, message: "ID tài liệu không hợp lệ." },
+        { status: 400 }
+      );
+    }
     const docId = BigInt(id);
 
     const versions = await prisma.documentVersion.findMany({
@@ -73,7 +92,11 @@ export async function GET(request, { params }) {
     }
     console.error("Lỗi lấy lịch sử phiên bản tài liệu:", error);
     return NextResponse.json(
-      { success: false, message: "Lỗi máy chủ khi lấy lịch sử phiên bản." },
+      {
+        success: false,
+        message: "Lỗi máy chủ khi lấy lịch sử phiên bản.",
+        detail: getSafeErrorDetail(error),
+      },
       { status: 500 }
     );
   }
@@ -100,7 +123,21 @@ export async function POST(request, { params }) {
     }
 
     const { id } = await params;
+    if (!id || !/^\d+$/.test(String(id))) {
+      return NextResponse.json(
+        { success: false, message: "ID tài liệu không hợp lệ." },
+        { status: 400 }
+      );
+    }
     const docId = BigInt(id);
+
+    if (!user?.userId || !/^\d+$/.test(String(user.userId))) {
+      return NextResponse.json(
+        { success: false, message: "Phiên đăng nhập không hợp lệ." },
+        { status: 401 }
+      );
+    }
+    const userId = BigInt(user.userId);
 
     const existingDoc = await prisma.document.findUnique({
       where: { DocumentId: docId },
@@ -123,7 +160,8 @@ export async function POST(request, { params }) {
 
     const formData = await request.formData();
     const uploadedFile = formData.get("file");
-    const changeNote = formData.get("changeNote")?.toString()?.trim() || "Cập nhật phiên bản mới";
+    const rawChangeNote = formData.get("changeNote")?.toString()?.trim() || "Cập nhật phiên bản mới";
+    const changeNote = stripNullBytes(rawChangeNote) || "Cập nhật phiên bản mới";
 
     if (!uploadedFile || typeof uploadedFile !== "object" || uploadedFile.size === 0) {
       return NextResponse.json(
@@ -132,11 +170,22 @@ export async function POST(request, { params }) {
       );
     }
 
-    const userId = BigInt(user.userId);
+    const existingUser = await prisma.user.findUnique({
+      where: { UserId: userId },
+      select: { UserId: true },
+    });
+    if (!existingUser) {
+      return NextResponse.json(
+        { success: false, message: "Tài khoản thực hiện không tồn tại. Vui lòng đăng nhập lại." },
+        { status: 401 }
+      );
+    }
+
+    const originalFileName = stripNullBytes(uploadedFile.name || "document.pdf") || "document.pdf";
     const arrayBuffer = await uploadedFile.arrayBuffer();
     const fileBuffer = Buffer.from(arrayBuffer);
 
-    const safeOriginalName = uploadedFile.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+    const safeOriginalName = originalFileName.replace(/[^a-zA-Z0-9.-]/g, "_");
     const docPrefix = existingDoc.DocumentCode || `DOC${docId.toString()}`;
     const savedFileName = `${docPrefix}_v_${Date.now()}_${safeOriginalName}`;
     try {
@@ -152,7 +201,7 @@ export async function POST(request, { params }) {
     }
 
     const checksum = crypto.createHash("md5").update(fileBuffer).digest("hex");
-    const ext = path.extname(uploadedFile.name).replace(".", "").toLowerCase() || "pdf";
+    const ext = path.extname(originalFileName).replace(".", "").toLowerCase() || "pdf";
 
     let detectedPageCount = existingDoc.PageCount;
     let chunksToSave = [];
@@ -160,9 +209,10 @@ export async function POST(request, { params }) {
     if (ext === "pdf") {
       try {
         const { text, numPages } = await extractTextFromPDF(fileBuffer);
+        const sanitizedText = stripNullBytes(text);
         const modResult = moderateDocumentInput({
-          fileName: uploadedFile.name,
-          extractedText: text,
+          fileName: originalFileName,
+          extractedText: sanitizedText,
         });
         if (!modResult.allowed) {
           try {
@@ -179,14 +229,16 @@ export async function POST(request, { params }) {
           );
         }
         detectedPageCount = numPages || detectedPageCount;
-        const cleaned = cleanExtractedText(text);
+        const cleaned = cleanExtractedText(sanitizedText);
         const generatedChunks = chunkText(cleaned, 1000, 150);
-        chunksToSave = generatedChunks.map((c) => ({
-          ChunkIndex: c.chunkIndex,
-          Content: c.content,
-          TokenCount: c.tokenCount,
-          PageNumber: Math.min(Math.floor(c.chunkIndex / 2) + 1, numPages || 1),
-        }));
+        chunksToSave = generatedChunks
+          .map((c) => ({
+            ChunkIndex: c.chunkIndex,
+            Content: stripNullBytes(c.content),
+            TokenCount: c.tokenCount,
+            PageNumber: Math.min(Math.floor(c.chunkIndex / 2) + 1, numPages || 1),
+          }))
+          .filter((c) => c.Content.length > 0);
       } catch (err) {
         console.warn("Không thể trích xuất text từ PDF phiên bản mới:", err.message);
         try {
@@ -223,7 +275,7 @@ export async function POST(request, { params }) {
       const createdFile = await tx.documentFile.create({
         data: {
           DocumentId: docId,
-          FileName: uploadedFile.name,
+          FileName: originalFileName,
           StorageKey: `/uploads/documents/${savedFileName}`,
           FileExtension: ext,
           MimeType: uploadedFile.type || "application/pdf",
@@ -249,22 +301,32 @@ export async function POST(request, { params }) {
       let createdChunks = [];
       if (chunksToSave.length > 0) {
         await tx.messageSource.deleteMany({
-          where: { DocumentId: docId },
+          where: {
+            OR: [
+              { DocumentId: docId },
+              { DocumentChunk: { DocumentId: docId } },
+            ],
+          },
         });
         await tx.documentChunk.deleteMany({
           where: { DocumentId: docId },
         });
-        createdChunks = await tx.documentChunk.createManyAndReturn({
-          data: chunksToSave.map((c) => ({
-            DocumentId: docId,
-            DocumentVersionId: createdVersion.DocumentVersionId,
-            ChunkIndex: c.ChunkIndex,
-            Content: c.Content,
-            TokenCount: c.TokenCount,
-            PageNumber: c.PageNumber,
-          })),
-          select: { ChunkId: true, Content: true },
-        });
+        const CHUNK_BATCH_SIZE = 500;
+        for (let i = 0; i < chunksToSave.length; i += CHUNK_BATCH_SIZE) {
+          const batch = chunksToSave.slice(i, i + CHUNK_BATCH_SIZE);
+          const inserted = await tx.documentChunk.createManyAndReturn({
+            data: batch.map((c) => ({
+              DocumentId: docId,
+              DocumentVersionId: createdVersion.DocumentVersionId,
+              ChunkIndex: c.ChunkIndex,
+              Content: c.Content,
+              TokenCount: c.TokenCount,
+              PageNumber: c.PageNumber,
+            })),
+            select: { ChunkId: true, Content: true },
+          });
+          createdChunks.push(...inserted);
+        }
       }
 
       await tx.document.update({
@@ -284,14 +346,23 @@ export async function POST(request, { params }) {
           result.createdChunks.map((c) => c.Content),
           5
         );
-        await prisma.embedding.createMany({
-          data: result.createdChunks.map((chunk, idx) => ({
-            ChunkId: chunk.ChunkId,
-            ModelName: embeddings[idx].modelName,
-            Dimension: embeddings[idx].dimension,
-            VectorData: floatArrayToBuffer(embeddings[idx].vector),
-          })),
-        });
+        const embeddingRows = [];
+        for (let idx = 0; idx < result.createdChunks.length; idx++) {
+          const emb = embeddings?.[idx];
+          if (!emb?.vector?.length) continue;
+          embeddingRows.push({
+            ChunkId: result.createdChunks[idx].ChunkId,
+            ModelName: emb.modelName || "local-hash-64",
+            Dimension: emb.dimension || emb.vector.length,
+            VectorData: floatArrayToBuffer(emb.vector),
+          });
+        }
+        const EMB_BATCH_SIZE = 500;
+        for (let i = 0; i < embeddingRows.length; i += EMB_BATCH_SIZE) {
+          await prisma.embedding.createMany({
+            data: embeddingRows.slice(i, i + EMB_BATCH_SIZE),
+          });
+        }
       } catch (embErr) {
         console.warn("Không thể tạo embedding phiên bản mới:", embErr.message);
       }
@@ -323,7 +394,11 @@ export async function POST(request, { params }) {
     }
     console.error("Lỗi tạo phiên bản tài liệu:", error);
     return NextResponse.json(
-      { success: false, message: "Lỗi máy chủ khi tải lên phiên bản mới." },
+      {
+        success: false,
+        message: "Lỗi máy chủ khi tải lên phiên bản mới.",
+        detail: getSafeErrorDetail(error),
+      },
       { status: 500 }
     );
   }
