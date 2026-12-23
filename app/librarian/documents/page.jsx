@@ -49,6 +49,7 @@ const [pdfFile, setPdfFile] = useState(null);
   });
   const [reuploadPdfFile, setReuploadPdfFile] = useState(null);
   const [savingEditDoc, setSavingEditDoc] = useState(false);
+  const [deletingOldFile, setDeletingOldFile] = useState(false);
   // Modal thêm vào bộ sưu tập
   const [showAddToColModal, setShowAddToColModal] = useState(false);
   const [targetDoc, setTargetDoc] = useState(null);
@@ -68,6 +69,30 @@ const [pdfFile, setPdfFile] = useState(null);
       description: doc.description || "",
     });
     setReuploadPdfFile(null);
+  };
+
+  const handleDeleteOldFile = async () => {
+    if (!editingDoc || !editingDoc.fileInfo || deletingOldFile) return;
+    setDeletingOldFile(true);
+    try {
+      const res = await fetch(`/api/documents/${editingDoc.id}/files`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(json.message || "Đã xóa tệp cũ thành công.");
+        setEditingDoc((prev) => (prev ? { ...prev, fileInfo: null } : null));
+        setDocuments((prev) =>
+          prev.map((d) => (d.id === editingDoc.id ? { ...d, fileInfo: null } : d))
+        );
+      } else {
+        toast.error(json.message || "Không thể xóa tệp cũ.");
+      }
+    } catch {
+      toast.error("Lỗi kết nối khi xóa tệp cũ.");
+    } finally {
+      setDeletingOldFile(false);
+    }
   };
 
   const handleSaveEditDoc = async (e) => {
@@ -934,9 +959,21 @@ const [pdfFile, setPdfFile] = useState(null);
                 <label className="block font-bold text-indigo-900">
                   📄 Tải lên lại / Thay thế file PDF (tùy chọn)
                 </label>
-                <p className="text-[11px] text-indigo-700">
-                  File hiện tại: {editingDoc.fileInfo?.fileName || "Chưa có file đính kèm"}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-indigo-700 truncate">
+                    File hiện tại: {editingDoc.fileInfo?.fileName || "Chưa có file đính kèm"}
+                  </p>
+                  {editingDoc.fileInfo && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteOldFile}
+                      disabled={deletingOldFile}
+                      className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold shrink-0 disabled:opacity-50 cursor-pointer"
+                    >
+                      {deletingOldFile ? "Đang xóa..." : "🗑️ Xóa tệp cũ"}
+                    </button>
+                  )}
+                </div>
                 <input
                   type="file"
                   accept=".pdf,application/pdf"
