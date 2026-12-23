@@ -1,0 +1,140 @@
+/*
+ * Dark-mode safety net scoped to the student area only.
+ * Every rule requires html.dark and lives under the .student-scope wrapper
+ * added by app/student/layout.jsx, so admin/school-admin/librarian and the
+ * shared components outside student are unaffected. Colors intentionally
+ * shadowed here are only the neutral slate/gray scales that
+ * app/globals.css does not cover; status colors (amber, rose, emerald,
+ * blue, teal, red...) are left untouched.
+ */
+
+/* Page/subtle backgrounds: inherit the layout's dark page background. */
+html.dark .student-scope .bg-slate-50,
+html.dark .student-scope .bg-gray-50 {
+  background-color: transparent !important;
+}
+
+html.dark .student-scope .bg-slate-100,
+html.dark .student-scope .bg-gray-100,
+html.dark .student-scope .bg-slate-50\/50,
+html.dark .student-scope .bg-slate-50\/80,
+html.dark .student-scope .bg-gray-50\/50,
+html.dark .student-scope .bg-gray-50\/60,
+html.dark .student-scope .bg-gray-50\/70,
+html.dark .student-scope .bg-gray-50\/80 {
+  background-color: #1e293b !important;
+}
+
+html.dark .student-scope .bg-slate-200,
+html.dark .student-scope .bg-gray-200,
+html.dark .student-scope .bg-slate-300,
+html.dark .student-scope .bg-gray-300 {
+  background-color: #334155 !important;
+}
+
+/* Text: faint -> bright as the light-mode shade gets darker. */
+html.dark .student-scope .text-slate-300,
+html.dark .student-scope .text-gray-300,
+html.dark .student-scope .text-slate-400,
+html.dark .student-scope .text-slate-500,
+html.dark .student-scope .text-gray-400,
+html.dark .student-scope .text-gray-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .student-scope .text-slate-600,
+html.dark .student-scope .text-gray-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .student-scope .text-slate-700,
+html.dark .student-scope .text-gray-700 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .student-scope .text-slate-800,
+html.dark .student-scope .text-gray-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .student-scope .text-slate-900,
+html.dark .student-scope .text-gray-900 {
+  color: #f8fafc !important;
+}
+
+/* Borders and dividers. */
+html.dark .student-scope .border-slate-50,
+html.dark .student-scope .border-slate-100,
+html.dark .student-scope .border-slate-200,
+html.dark .student-scope .border-slate-300,
+html.dark .student-scope .border-gray-50,
+html.dark .student-scope .border-gray-100,
+html.dark .student-scope .border-gray-200,
+html.dark .student-scope .border-gray-300,
+html.dark .student-scope .border-gray-200\/80 {
+  border-color: #1e293b !important;
+}
+
+html.dark .student-scope .divide-slate-100 > *,
+html.dark .student-scope .divide-slate-200 > *,
+html.dark .student-scope .divide-gray-50 > *,
+html.dark .student-scope .divide-gray-100 > *,
+html.dark .student-scope .divide-gray-200 > * {
+  border-color: #1e293b !important;
+}
+
+html.dark .student-scope .ring-slate-200,
+html.dark .student-scope .ring-gray-200 {
+  --tw-ring-color: #475569 !important;
+}
+
+/* Hover/focus backgrounds must not leave a light streak on dark surfaces. */
+html.dark .student-scope .hover\:bg-slate-50:hover,
+html.dark .student-scope .hover\:bg-slate-100:hover,
+html.dark .student-scope .hover\:bg-slate-200:hover,
+html.dark .student-scope .hover\:bg-gray-50:hover,
+html.dark .student-scope .hover\:bg-gray-100:hover,
+html.dark .student-scope .hover\:bg-gray-200:hover,
+html.dark .student-scope .hover\:bg-gray-50\/50:hover,
+html.dark .student-scope .hover\:bg-gray-50\/80:hover {
+  background-color: #1e293b !important;
+}
+
+html.dark .student-scope .focus\:bg-white:focus,
+html.dark .student-scope .focus-within\:bg-white:focus-within {
+  background-color: #1e293b !important;
+}
+
+/* Hover text in the neutral scales (shared dropdowns/modals in student). */
+html.dark .student-scope .hover\:text-slate-400:hover,
+html.dark .student-scope .hover\:text-slate-500:hover,
+html.dark .student-scope .hover\:text-gray-400:hover,
+html.dark .student-scope .hover\:text-gray-500:hover {
+  color: #94a3b8 !important;
+}
+
+html.dark .student-scope .hover\:text-slate-600:hover,
+html.dark .student-scope .hover\:text-gray-600:hover {
+  color: #cbd5e1 !important;
+}
+
+html.dark .student-scope .hover\:text-slate-700:hover,
+html.dark .student-scope .hover\:text-gray-700:hover {
+  color: #e2e8f0 !important;
+}
+
+html.dark .student-scope .hover\:text-slate-800:hover,
+html.dark .student-scope .hover\:text-gray-800:hover {
+  color: #f1f5f9 !important;
+}
+
+html.dark .student-scope .hover\:text-slate-900:hover,
+html.dark .student-scope .hover\:text-gray-900:hover {
+  color: #f8fafc !important;
+}
+
+/* Placeholder text inside inputs rendered in the student area. */
+html.dark .student-scope .placeholder-slate-400::placeholder,
+html.dark .student-scope .placeholder-gray-400::placeholder {
+  color: #94a3b8 !important;
+}

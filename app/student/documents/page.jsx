@@ -159,31 +159,31 @@ export default function StudentDocumentsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-5 md:p-8">
+    <main className="min-h-screen bg-slate-50 dark:bg-transparent p-5 md:p-8">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/student"
-            className="text-sm font-medium text-teal-700 hover:underline"
+            className="text-sm font-medium text-teal-700 hover:underline dark:text-teal-300"
           >
             ← Trang chủ sinh viên
           </Link>
           <Link
             href="/student/my-requests"
-            className="rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50 transition"
+            className="rounded-xl border border-teal-200 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50 transition dark:border-teal-800 dark:text-teal-300 dark:hover:bg-slate-800"
           >
             📋 Phiếu mượn của tôi →
           </Link>
         </div>
 
         <div className="mb-7 mt-5">
-          <p className="text-sm font-semibold uppercase tracking-wider text-teal-700">
+          <p className="text-sm font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">
             EDUlib AI
           </p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900">
+          <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-slate-100">
             Kho học liệu liên trường
           </h1>
-          <p className="mt-2 text-slate-600">
+          <p className="mt-2 text-slate-600 dark:text-slate-300">
             Khám phá, đọc trực tuyến, tải xuống hoặc gửi yêu cầu mượn tài liệu từ các trường trong mạng lưới.
           </p>
         </div>
@@ -196,7 +196,7 @@ export default function StudentDocumentsPage() {
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="Nhập tên sách, tài liệu..."
-            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-slate-900 dark:text-slate-100 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 dark:focus:ring-teal-900"
           />
           <button
             type="submit"
@@ -208,34 +208,34 @@ export default function StudentDocumentsPage() {
         </form>
 
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-slate-800">
+          <h2 className="font-semibold text-slate-800 dark:text-slate-100">
             {search ? `Kết quả: "${search}"` : "Tất cả học liệu"}
           </h2>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-slate-500 dark:text-slate-400">
             {documents.length} tài liệu
           </span>
         </div>
 
         {loading ? (
-          <div className="rounded-2xl bg-white p-10 text-center text-slate-500">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 p-10 text-center text-slate-500 dark:text-slate-400">
             Đang tải học liệu...
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-red-600">{error}</p>
+          <div className="rounded-2xl border border-red-200 bg-white dark:bg-slate-900 p-6 dark:border-red-900">
+            <p className="text-red-600 dark:text-red-400">{error}</p>
             <button
               onClick={() => loadDocuments(search)}
-              className="mt-3 font-semibold text-teal-700 hover:underline cursor-pointer"
+              className="mt-3 font-semibold text-teal-700 hover:underline cursor-pointer dark:text-teal-300"
             >
               Thử tải lại
             </button>
           </div>
         ) : documents.length === 0 ? (
-          <div className="rounded-2xl bg-white p-10 text-center">
-            <p className="font-semibold text-slate-800">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 p-10 text-center">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">
               Chưa tìm thấy học liệu
             </p>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               Thử từ khóa khác hoặc kiểm tra dữ liệu trong thư viện.
             </p>
           </div>
@@ -244,9 +244,9 @@ export default function StudentDocumentsPage() {
             {documents.map((doc) => (
               <article
                 key={String(doc.DocumentId)}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm transition hover:shadow-md"
               >
-                <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-teal-50 to-amber-50">
+                <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-teal-50 to-amber-50 dark:from-slate-800 dark:to-slate-900">
                   {doc.CoverImageUrl ? (
                     <img
                       src={doc.CoverImageUrl}
@@ -268,7 +268,7 @@ export default function StudentDocumentsPage() {
 
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-teal-700">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">
                       {doc.DocumentType?.TypeName || "Chưa phân loại"}
                     </span>
                     {doc.AccessRequestStatus === "APPROVED" ? (
@@ -290,30 +290,30 @@ export default function StudentDocumentsPage() {
                     )}
                   </div>
 
-                  <h3 className="mt-2 line-clamp-2 text-lg font-bold text-slate-900">
+                  <h3 className="mt-2 line-clamp-2 text-lg font-bold text-slate-900 dark:text-slate-100">
                     <Link
                       href={`/student/documents/${doc.DocumentId}`}
-                      className="hover:text-teal-700 transition"
+                      className="hover:text-teal-700 dark:hover:text-teal-400 transition"
                     >
                       {doc.Title || "Chưa có tiêu đề"}
                     </Link>
                   </h3>
 
-                  <p className="mt-1 line-clamp-1 text-xs text-slate-500">
+                  <p className="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                     {getAuthors(doc) || "Chưa cập nhật tác giả"}
                   </p>
 
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                     {doc.School?.SchoolName || "Thư viện liên trường"}
                     {doc.PublicationYear ? ` · ${doc.PublicationYear}` : ""}
                   </p>
 
-                  <p className="mt-2 line-clamp-2 flex-1 text-xs leading-5 text-slate-600">
+                  <p className="mt-2 line-clamp-2 flex-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
                     {doc.Description || "Chưa có mô tả cho tài liệu này."}
                   </p>
 
                   {/* THANH HÀNH ĐỘNG */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
                     {doc.CanAccess ? (
                       <>
                         {doc.HasFile ? (
@@ -327,14 +327,14 @@ export default function StudentDocumentsPage() {
                                 👁️ Xem giáo trình
                               </button>
                             ) : (
-                              <span className="flex-1 rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-medium text-slate-500">
+                              <span className="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                                 🔒 Bản quyền cấm xem
                               </span>
                             )}
                             {doc.CanDownload ? (
                               <a
                                 href={`/api/documents/${doc.DocumentId}/download`}
-                                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
                               >
                                 📥 Tải PDF
                               </a>
@@ -348,7 +348,7 @@ export default function StudentDocumentsPage() {
                             )}
                           </>
                         ) : (
-                          <span className="w-full rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-medium text-slate-500">
+                          <span className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                             Chưa có file PDF đính kèm
                           </span>
                         )}
@@ -380,13 +380,13 @@ export default function StudentDocumentsPage() {
       {/* MODAL ĐỌC GIÁO TRÌNH PDF TRỰC TIẾP */}
       {viewingDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 md:p-6">
-          <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+          <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
               <div className="min-w-0 pr-4">
-                <h3 className="truncate text-base font-bold text-slate-900">
+                <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
                   📖 {viewingDoc.Title}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {viewingDoc.School?.SchoolName} · {viewingDoc.DocumentCode}
                 </p>
               </div>
@@ -402,7 +402,7 @@ export default function StudentDocumentsPage() {
                 <button
                   type="button"
                   onClick={() => setViewingDoc(null)}
-                  className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                  className="rounded-xl bg-slate-100 dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                 >
                   Đóng ✕
                 </button>
@@ -411,7 +411,7 @@ export default function StudentDocumentsPage() {
             <iframe
               src={`/api/documents/${viewingDoc.DocumentId}/download?mode=view`}
               title={viewingDoc.Title}
-              className="w-full flex-1 bg-slate-100"
+              className="w-full flex-1 bg-slate-100 dark:bg-slate-800"
             />
           </div>
         </div>
@@ -420,16 +420,16 @@ export default function StudentDocumentsPage() {
       {/* MODAL XIN MƯỢN TÀI LIỆU LIÊN TRƯỜNG */}
       {borrowingDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-xl">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               📩 Gửi yêu cầu mượn tài liệu
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Tài liệu: <strong>{borrowingDoc.Title}</strong> ({borrowingDoc.School?.SchoolName})
             </p>
             <form onSubmit={handleSubmitBorrow} className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
                   Lý do xin mượn / mục đích học tập
                 </label>
                 <textarea
@@ -437,14 +437,14 @@ export default function StudentDocumentsPage() {
                   value={borrowReason}
                   onChange={(e) => setBorrowReason(e.target.value)}
                   placeholder="Ví dụ: Em cần tham khảo giáo trình cho môn đồ án chuyên ngành..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-teal-600"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setBorrowingDoc(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Hủy
                 </button>

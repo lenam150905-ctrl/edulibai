@@ -65,34 +65,34 @@ export default function MyRequestsPage() {
     const statuses = {
       PENDING: {
         label: "Chờ duyệt",
-        className: "bg-amber-50 text-amber-700 ring-amber-200",
+        className: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-800",
       },
       APPROVED: {
         label: "Đã duyệt",
-        className: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+        className: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800",
       },
       REJECTED: {
         label: "Bị từ chối",
-        className: "bg-red-50 text-red-700 ring-red-200",
+        className: "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-800",
       },
     };
 
     return (
       statuses[status] || {
         label: status || "Chưa xác định",
-        className: "bg-slate-100 text-slate-600 ring-slate-200",
+        className: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-800",
       }
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800 sm:px-6 lg:px-10">
+    <main className="min-h-screen bg-slate-50 dark:bg-transparent px-4 py-8 text-slate-800 dark:text-slate-100 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <Link
               href="/student/documents"
-              className="mb-3 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800"
+              className="mb-3 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
             >
               <span aria-hidden="true">←</span>
               Quay lại kho tài liệu
@@ -102,7 +102,7 @@ export default function MyRequestsPage() {
               Yêu cầu mượn học liệu
             </h1>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               Theo dõi các yêu cầu truy cập tài liệu thuộc trường khác.
             </p>
           </div>
@@ -111,7 +111,7 @@ export default function MyRequestsPage() {
             type="button"
             onClick={loadRequests}
             disabled={loading}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium shadow-sm transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium shadow-sm transition hover:bg-slate-100 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Đang tải..." : "↻ Làm mới"}
           </button>
@@ -123,26 +123,26 @@ export default function MyRequestsPage() {
               {
                 label: "Tổng yêu cầu",
                 count: requests.length,
-                color: "text-blue-600",
+                color: "text-blue-600 dark:text-blue-400",
               },
               {
                 label: "Chờ duyệt",
                 count: requests.filter((item) => item.Status === "PENDING")
                   .length,
-                color: "text-amber-600",
+                color: "text-amber-600 dark:text-amber-400",
               },
               {
                 label: "Đã duyệt",
                 count: requests.filter((item) => item.Status === "APPROVED")
                   .length,
-                color: "text-emerald-600",
+                color: "text-emerald-600 dark:text-emerald-400",
               },
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm"
               >
-                <p className="text-sm text-slate-500">{item.label}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{item.label}</p>
                 <p className={`mt-1 text-3xl font-bold ${item.color}`}>
                   {item.count}
                 </p>
@@ -152,16 +152,16 @@ export default function MyRequestsPage() {
         )}
 
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
-            <p className="text-slate-500">Đang tải danh sách yêu cầu...</p>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-16 text-center">
+            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-slate-200 dark:border-slate-800 border-t-blue-600" />
+            <p className="text-slate-500 dark:text-slate-400">Đang tải danh sách yêu cầu...</p>
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-red-200 bg-white p-6 text-center">
-            <p className="font-semibold text-red-600">
+          <div className="rounded-xl border border-red-200 bg-white dark:bg-slate-900 p-6 text-center">
+            <p className="font-semibold text-red-600 dark:text-red-400">
               Không thể tải yêu cầu mượn học liệu
             </p>
-            <p className="mt-2 text-sm text-slate-600">{error}</p>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
             <button
               type="button"
               onClick={loadRequests}
@@ -171,14 +171,14 @@ export default function MyRequestsPage() {
             </button>
           </div>
         ) : requests.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-16 text-center shadow-sm">
             <div className="mb-4 text-5xl" aria-hidden="true">
               📄
             </div>
             <h2 className="text-lg font-semibold">
               Bạn chưa gửi yêu cầu nào
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
               Khi bạn gửi yêu cầu truy cập tài liệu của trường khác, thông tin
               và trạng thái xét duyệt sẽ xuất hiện tại đây.
             </p>
@@ -199,9 +199,9 @@ export default function MyRequestsPage() {
               return (
                 <article
                   key={item.AccessRequestId}
-                  className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:flex-row sm:p-5"
+                  className="flex flex-col gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition hover:shadow-md sm:flex-row sm:p-5"
                 >
-                  <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 sm:h-32 sm:w-24">
+                  <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800 sm:h-32 sm:w-24">
                     {doc?.CoverImageUrl ? (
                       <img
                         src={doc.CoverImageUrl}
@@ -221,7 +221,7 @@ export default function MyRequestsPage() {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-medium uppercase tracking-wide text-blue-600">
+                        <p className="text-xs font-medium uppercase tracking-wide text-blue-600 dark:text-blue-400">
                           {doc?.DocumentCode || "Tài liệu"}
                         </p>
                         <h2 className="mt-1 text-lg font-semibold leading-snug">
@@ -236,18 +236,18 @@ export default function MyRequestsPage() {
                       </span>
                     </div>
 
-                    <p className="mt-3 text-sm text-slate-600">
+                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
                       <span className="font-medium">Trường sở hữu:</span>{" "}
                       {school?.SchoolName || "Chưa có thông tin"}
                       {school?.SchoolCode ? ` (${school.SchoolCode})` : ""}
                     </p>
 
-                    <p className="mt-2 text-sm text-slate-600">
+                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                       <span className="font-medium">Lý do:</span>{" "}
                       {item.Reason || "Không có lý do"}
                     </p>
 
-                    <div className="mt-4 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                    <div className="mt-4 grid gap-2 text-xs text-slate-500 dark:text-slate-400 sm:grid-cols-2">
                       <p>Ngày gửi: {formatDate(item.CreatedAt)}</p>
                       {item.ReviewedAt && (
                         <p>Ngày xét duyệt: {formatDate(item.ReviewedAt)}</p>
@@ -269,7 +269,7 @@ export default function MyRequestsPage() {
                         </a>
                         <a
                           href={`/api/documents/${doc.DocumentId}/download`}
-                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           📥 Tải PDF
                         </a>
