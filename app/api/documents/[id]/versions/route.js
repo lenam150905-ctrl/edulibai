@@ -5,7 +5,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { extractTextFromPDF, cleanExtractedText, chunkText } from "@/lib/rag/pdf-chunker";
-import { processDocumentPipeline } from "@/lib/rag/document-processor";
+import { generateEmbeddingsBatch } from "@/lib/rag/embedding-client";
+import { floatArrayToBuffer } from "@/lib/search/vector-utils";
 import { moderateDocumentInput } from "@/lib/moderation/content-guard";
 
 /**
@@ -245,11 +246,15 @@ export async function POST(request, { params }) {
         },
       });
 
+      let createdChunks = [];
       if (chunksToSave.length > 0) {
+        await tx.messageSource.deleteMany({
+          where: { DocumentId: docId },
+        });
         await tx.documentChunk.deleteMany({
           where: { DocumentId: docId },
         });
-        await tx.documentChunk.createMany({
+        createdChunks = await tx.documentChunk.createManyAndReturn({
           data: chunksToSave.map((c) => ({
             DocumentId: docId,
             DocumentVersionId: createdVersion.DocumentVersionId,
@@ -258,6 +263,7 @@ export async function POST(request, { params }) {
             TokenCount: c.TokenCount,
             PageNumber: c.PageNumber,
           })),
+          select: { ChunkId: true, Content: true },
         });
       }
 
@@ -269,13 +275,26 @@ export async function POST(request, { params }) {
         },
       });
 
-      return { createdFile, createdVersion };
+      return { createdFile, createdVersion, createdChunks };
     }, { maxWait: 10000, timeout: 30000 });
 
-    if (ext === "pdf") {
-      processDocumentPipeline(docId.toString()).catch((err) =>
-        console.warn("Lỗi chạy pipeline embedding phiên bản mới:", err.message)
-      );
+    if (result.createdChunks && result.createdChunks.length > 0) {
+      try {
+        const embeddings = await generateEmbeddingsBatch(
+          result.createdChunks.map((c) => c.Content),
+          5
+        );
+        await prisma.embedding.createMany({
+          data: result.createdChunks.map((chunk, idx) => ({
+            ChunkId: chunk.ChunkId,
+            ModelName: embeddings[idx].modelName,
+            Dimension: embeddings[idx].dimension,
+            VectorData: floatArrayToBuffer(embeddings[idx].vector),
+          })),
+        });
+      } catch (embErr) {
+        console.warn("Không thể tạo embedding phiên bản mới:", embErr.message);
+      }
     }
 
     return NextResponse.json(

@@ -124,6 +124,15 @@ export async function GET(request) {
               Tag: { select: { TagId: true, TagName: true } },
             },
           },
+          DocumentAccess: {
+            where: { IsActive: true, LicenseId: { not: null } },
+            orderBy: { DocumentAccessId: "desc" },
+            take: 1,
+            select: {
+              LicenseId: true,
+              License: { select: { LicenseName: true } },
+            },
+          },
           _count: {
             select: {
               Favorite: true,
@@ -163,6 +172,8 @@ export async function GET(request) {
       favoriteCount: doc._count?.Favorite || 0,
       inCollectionCount: doc._count?.CollectionDocument || 0,
       chunkCount: doc._count?.DocumentChunk || 0,
+      licenseId: doc.DocumentAccess?.[0]?.LicenseId?.toString() || "",
+      licenseName: doc.DocumentAccess?.[0]?.License?.LicenseName || "",
       fileInfo: doc.DocumentFile?.[0]
         ? {
             fileName: doc.DocumentFile[0].FileName,

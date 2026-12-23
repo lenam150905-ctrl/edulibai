@@ -44,6 +44,7 @@ const [pdfFile, setPdfFile] = useState(null);
     publisher: "",
     publicationYear: "",
     visibility: "SCHOOL",
+    licenseId: "",
     description: "",
   });
   const [reuploadPdfFile, setReuploadPdfFile] = useState(null);
@@ -63,6 +64,7 @@ const [pdfFile, setPdfFile] = useState(null);
       publisher: doc.publisher && doc.publisher !== "Chưa cập nhật" ? doc.publisher : "",
       publicationYear: doc.publicationYear ? String(doc.publicationYear) : "",
       visibility: doc.visibility || "SCHOOL",
+      licenseId: doc.licenseId || "",
       description: doc.description || "",
     });
     setReuploadPdfFile(null);
@@ -893,6 +895,27 @@ const [pdfFile, setPdfFile] = useState(null);
                     className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Gói bản quyền / License (Quyền RAG & Tải)
+                </label>
+                <select
+                  value={editDocForm.licenseId}
+                  onChange={(e) =>
+                    setEditDocForm({ ...editDocForm, licenseId: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white focus:outline-none"
+                >
+                  <option value="">-- Mặc định (Cho phép RAG & Tải) --</option>
+                  {licenses.map((lic) => (
+                    <option key={lic.licenseId} value={lic.licenseId}>
+                      {lic.licenseName} ({lic.canUseForRAG ? "RAG: Có" : "RAG: Cấm"} |{" "}
+                      {lic.canDownload ? (lic.canShare ? "Tải: Mọi trường" : "Tải: Chỉ nội bộ") : "Tải: Cấm"})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
