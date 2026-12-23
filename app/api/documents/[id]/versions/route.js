@@ -135,17 +135,20 @@ export async function POST(request, { params }) {
     const arrayBuffer = await uploadedFile.arrayBuffer();
     const fileBuffer = Buffer.from(arrayBuffer);
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "documents");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
     const safeOriginalName = uploadedFile.name.replace(/[^a-zA-Z0-9.-]/g, "_");
     const docPrefix = existingDoc.DocumentCode || `DOC${docId.toString()}`;
     const savedFileName = `${docPrefix}_v_${Date.now()}_${safeOriginalName}`;
-    const filePath = path.join(uploadDir, savedFileName);
-    fs.writeFileSync(filePath, fileBuffer);
-    savedFilePath = filePath;
+    try {
+      const uploadDir = path.join(process.cwd(), "public", "uploads", "documents");
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      const filePath = path.join(uploadDir, savedFileName);
+      fs.writeFileSync(filePath, fileBuffer);
+      savedFilePath = filePath;
+    } catch (fsErr) {
+      console.warn("Bỏ qua ghi file cục bộ phiên bản mới (read-only fs):", fsErr.message);
+    }
 
     const checksum = crypto.createHash("md5").update(fileBuffer).digest("hex");
     const ext = path.extname(uploadedFile.name).replace(".", "").toLowerCase() || "pdf";
@@ -225,6 +228,7 @@ export async function POST(request, { params }) {
           MimeType: uploadedFile.type || "application/pdf",
           FileSizeBytes: BigInt(uploadedFile.size),
           Checksum: checksum,
+          FileData: fileBuffer,
           UploadedBy: userId,
           IsActive: true,
         },

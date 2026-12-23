@@ -110,10 +110,44 @@ export async function GET(request, { params }) {
 
     const relativePath = activeFile.StorageKey.replace(/^\/+/, "");
     const fullPath = path.join(process.cwd(), "public", relativePath);
-    if (!fs.existsSync(fullPath)) {
+
+    let fileBuffer = null;
+    if (fs.existsSync(fullPath)) {
+      fileBuffer = fs.readFileSync(fullPath);
+    } else if (activeFile.FileData) {
+      fileBuffer = Buffer.from(activeFile.FileData);
+    } else if (
+      process.env.FILE_FALLBACK_ORIGIN &&
+      activeFile.StorageKey.startsWith("/uploads/")
+    ) {
+      try {
+        const fallbackBase = process.env.FILE_FALLBACK_ORIGIN.replace(/\/+$/, "");
+        const currentHost = request.headers.get("host") || "";
+        if (!currentHost || !fallbackBase.includes(currentHost)) {
+          const fallbackRes = await fetch(`${fallbackBase}${activeFile.StorageKey}`, {
+            signal: AbortSignal.timeout(8000),
+          });
+          if (fallbackRes.ok) {
+            const ab = await fallbackRes.arrayBuffer();
+            fileBuffer = Buffer.from(ab);
+          }
+        }
+      } catch (err) {
+        console.warn("Fallback fetch file thất bại:", err.message);
+      }
+    }
+
+    if (!fileBuffer) {
       return NextResponse.json(
-        { success: false, message: "Không tìm thấy file vật lý trên máy chủ." },
-        { status: 404 }
+        {
+          success: false,
+          message:
+            "Không tìm thấy dữ liệu file trên máy chủ (file cũ chỉ lưu cục bộ trước khi đồng bộ lên CSDL). Vui lòng tải lên lại file PDF cho tài liệu này.",
+        },
+        {
+          status: 404,
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+        }
       );
     }
 
@@ -127,7 +161,6 @@ export async function GET(request, { params }) {
       });
     }
 
-    const fileBuffer = fs.readFileSync(fullPath);
     const safeFileName = encodeURIComponent(activeFile.FileName || `${document.DocumentCode || id}.pdf`);
 
     return new NextResponse(fileBuffer, {

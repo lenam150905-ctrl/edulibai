@@ -306,13 +306,16 @@ export async function POST(request) {
           }
 
           matchedPdfCount++;
-          if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, { recursive: true });
-          }
-
           const safeOriginalName = matchedPdf.name.replace(/[^a-zA-Z0-9.-]/g, "_");
           const savedFileName = `${docCode}_${Date.now()}_${safeOriginalName}`;
-          fs.writeFileSync(path.join(uploadDir, savedFileName), pdfBuffer);
+          try {
+            if (!fs.existsSync(uploadDir)) {
+              fs.mkdirSync(uploadDir, { recursive: true });
+            }
+            fs.writeFileSync(path.join(uploadDir, savedFileName), pdfBuffer);
+          } catch (fsErr) {
+            console.warn("Bỏ qua ghi file cục bộ khi import (read-only fs):", fsErr.message);
+          }
 
           const checksum = crypto.createHash("md5").update(pdfBuffer).digest("hex");
           fileRecordData = {
@@ -322,6 +325,7 @@ export async function POST(request) {
             MimeType: matchedPdf.type || "application/pdf",
             FileSizeBytes: BigInt(matchedPdf.size),
             Checksum: checksum,
+            FileData: pdfBuffer,
             UploadedBy: userId,
             IsActive: true,
           };

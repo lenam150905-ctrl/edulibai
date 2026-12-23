@@ -27,7 +27,6 @@ export async function GET(request) {
                 SchoolId: true,
                 SchoolName: true,
                 SchoolCode: true,
-                LogoUrl: true,
               },
             },
             DocumentType: {

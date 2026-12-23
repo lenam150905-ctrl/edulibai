@@ -208,6 +208,7 @@ model DocumentFile {
   MimeType        String?
   FileSizeBytes   BigInt?
   Checksum        String?
+  FileData        Bytes?
   UploadedBy      BigInt
   UploadedAt      DateTime          @default(now())
   IsActive        Boolean           @default(true)

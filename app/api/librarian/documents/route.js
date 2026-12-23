@@ -343,19 +343,20 @@ export async function POST(request) {
       const arrayBuffer = await uploadedFile.arrayBuffer();
       const fileBuffer = Buffer.from(arrayBuffer);
 
-      // Thư mục lưu trữ: public/uploads/documents/
-      const uploadDir = path.join(process.cwd(), "public", "uploads", "documents");
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-
+      // Thư mục lưu trữ: public/uploads/documents/ (trên Vercel Serverless read-only sẽ bỏ qua ghi đĩa và lưu FileData vào DB)
       const safeOriginalName = uploadedFile.name.replace(/[^a-zA-Z0-9.-]/g, "_");
       const savedFileName = `${nextCode}_${Date.now()}_${safeOriginalName}`;
-      const filePath = path.join(uploadDir, savedFileName);
-
-      // Ghi file vào ổ đĩa máy chủ
-      fs.writeFileSync(filePath, fileBuffer);
-      savedFilePath = filePath;
+      try {
+        const uploadDir = path.join(process.cwd(), "public", "uploads", "documents");
+        if (!fs.existsSync(uploadDir)) {
+          fs.mkdirSync(uploadDir, { recursive: true });
+        }
+        const filePath = path.join(uploadDir, savedFileName);
+        fs.writeFileSync(filePath, fileBuffer);
+        savedFilePath = filePath;
+      } catch (fsErr) {
+        console.warn("Bỏ qua ghi file cục bộ (read-only fs), lưu nhị phân vào CSDL:", fsErr.message);
+      }
 
       // Tính checksum MD5
       const checksum = crypto.createHash("md5").update(fileBuffer).digest("hex");
@@ -367,6 +368,7 @@ export async function POST(request) {
         MimeType: uploadedFile.type || "application/pdf",
         FileSizeBytes: BigInt(uploadedFile.size),
         Checksum: checksum,
+        FileData: fileBuffer,
         UploadedBy: userId,
         IsActive: true,
       };

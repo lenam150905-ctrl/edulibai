@@ -36,7 +36,6 @@ export async function GET(request, { params }) {
             SchoolId: true,
             SchoolName: true,
             SchoolCode: true,
-            LogoUrl: true,
           },
         },
         DocumentType: {
@@ -162,7 +161,6 @@ export async function GET(request, { params }) {
         SchoolId: document.School.SchoolId.toString(),
         SchoolName: document.School.SchoolName,
         SchoolCode: document.School.SchoolCode,
-        LogoUrl: document.School.LogoUrl,
       },
       DocumentType: document.DocumentType?.TypeName || "Học liệu",
       Authors: document.DocumentAuthor.map((da) => ({
@@ -186,7 +184,7 @@ export async function GET(request, { params }) {
       UserInteraction: {
         IsFavorited: !!favorite,
         LastPageRead: readingHistory?.LastPage || 1,
-        ReadPercent: readingHistory?.ReadPercent ? Number(readingHistory.ReadPercent) : 0,
+        ReadPercent: readingHistory?.ProgressPercent ? Number(readingHistory.ProgressPercent) : 0,
       },
     };
 
