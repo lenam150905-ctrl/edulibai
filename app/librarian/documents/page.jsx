@@ -37,12 +37,92 @@ export default function LibrarianDocumentsPage() {
   });
 const [pdfFile, setPdfFile] = useState(null);
   const [viewingDoc, setViewingDoc] = useState(null);
+  const [editingDoc, setEditingDoc] = useState(null);
+  const [editDocForm, setEditDocForm] = useState({
+    title: "",
+    documentTypeId: "",
+    publisher: "",
+    publicationYear: "",
+    visibility: "SCHOOL",
+    description: "",
+  });
+  const [reuploadPdfFile, setReuploadPdfFile] = useState(null);
+  const [savingEditDoc, setSavingEditDoc] = useState(false);
   // Modal thêm vào bộ sưu tập
   const [showAddToColModal, setShowAddToColModal] = useState(false);
   const [targetDoc, setTargetDoc] = useState(null);
   const [myCollections, setMyCollections] = useState([]);
   const [selectedColId, setSelectedColId] = useState("");
   const [addingToCol, setAddingToCol] = useState(false);
+
+  const openEditDocModal = (doc) => {
+    setEditingDoc(doc);
+    setEditDocForm({
+      title: doc.title || "",
+      documentTypeId: doc.typeId || documentTypes[0]?.id || "",
+      publisher: doc.publisher && doc.publisher !== "Chưa cập nhật" ? doc.publisher : "",
+      publicationYear: doc.publicationYear ? String(doc.publicationYear) : "",
+      visibility: doc.visibility || "SCHOOL",
+      description: doc.description || "",
+    });
+    setReuploadPdfFile(null);
+  };
+
+  const handleSaveEditDoc = async (e) => {
+    e.preventDefault();
+    if (!editingDoc || !editDocForm.title.trim()) {
+      toast.error("Tên học liệu không được để trống.");
+      return;
+    }
+    setSavingEditDoc(true);
+    try {
+      const patchRes = await fetch(`/api/school-admin/documents/${editingDoc.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editDocForm),
+      });
+      const patchJson = await patchRes.json();
+      if (!patchRes.ok || !patchJson.success) {
+        toast.error(patchJson.message || "Không thể cập nhật thông tin tài liệu.");
+        return;
+      }
+
+      if (reuploadPdfFile) {
+        const verPayload = new FormData();
+        verPayload.append("file", reuploadPdfFile);
+        verPayload.append("changeNote", "Cập nhật lại file PDF từ cổng Thủ thư");
+        const verRes = await fetch(`/api/documents/${editingDoc.id}/versions`, {
+          method: "POST",
+          body: verPayload,
+        });
+        const verRaw = await verRes.text();
+        let verJson = null;
+        try {
+          verJson = verRaw ? JSON.parse(verRaw) : null;
+        } catch {
+          verJson = null;
+        }
+        if (!verRes.ok || !verJson?.success) {
+          toast.error(
+            verJson?.message || `Đã lưu thông tin nhưng tải lại PDF thất bại (HTTP ${verRes.status}).`
+          );
+          loadDocuments();
+          return;
+        }
+        toast.success("Đã cập nhật thông tin và tải lại file PDF mới thành công!");
+      } else {
+        toast.success("Đã cập nhật thông tin tài liệu thành công!");
+      }
+
+      setEditingDoc(null);
+      setReuploadPdfFile(null);
+      loadDocuments();
+    } catch {
+      toast.error("Lỗi kết nối máy chủ khi cập nhật tài liệu.");
+    } finally {
+      setSavingEditDoc(false);
+    }
+  };
 
   // 1. Tải danh sách tài liệu từ API
   const loadDocuments = useCallback(async () => {
@@ -380,6 +460,13 @@ const [pdfFile, setPdfFile] = useState(null);
                       >
                         👁️ Chi tiết
                       </button>
+                      <button
+                        onClick={() => openEditDocModal(doc)}
+                        title="Sửa thông tin & tải lại file PDF"
+                        className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-medium transition cursor-pointer"
+                      >
+                        ✏️ Sửa / PDF
+                      </button>
                       {/* Nút Đánh dấu yêu thích */}
                       <button
                         onClick={() => handleToggleBookmark(doc.id)}
@@ -714,6 +801,149 @@ const [pdfFile, setPdfFile] = useState(null);
                 Đóng
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {editingDoc && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto my-auto">
+            <div className="flex items-start justify-between border-b border-gray-100 pb-3">
+              <div>
+                <span className="text-[11px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                  {editingDoc.code}
+                </span>
+                <h3 className="text-base font-bold text-gray-900 mt-1">
+                  Sửa học liệu & Tải lại PDF
+                </h3>
+              </div>
+              <button
+                onClick={() => setEditingDoc(null)}
+                className="text-gray-400 hover:text-gray-600 text-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditDoc} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Tên học liệu *</label>
+                <input
+                  type="text"
+                  required
+                  value={editDocForm.title}
+                  onChange={(e) => setEditDocForm({ ...editDocForm, title: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Loại học liệu</label>
+                  <select
+                    value={editDocForm.documentTypeId}
+                    onChange={(e) =>
+                      setEditDocForm({ ...editDocForm, documentTypeId: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white focus:outline-none"
+                  >
+                    {documentTypes.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Phạm vi chia sẻ</label>
+                  <select
+                    value={editDocForm.visibility}
+                    onChange={(e) =>
+                      setEditDocForm({ ...editDocForm, visibility: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white focus:outline-none"
+                  >
+                    <option value="SCHOOL">🏛️ Nội bộ trường</option>
+                    <option value="PUBLIC">🌐 Toàn mạng (Công khai)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Nhà xuất bản</label>
+                  <input
+                    type="text"
+                    value={editDocForm.publisher}
+                    onChange={(e) =>
+                      setEditDocForm({ ...editDocForm, publisher: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Năm xuất bản</label>
+                  <input
+                    type="number"
+                    value={editDocForm.publicationYear}
+                    onChange={(e) =>
+                      setEditDocForm({ ...editDocForm, publicationYear: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Mô tả tóm tắt</label>
+                <textarea
+                  rows={3}
+                  value={editDocForm.description}
+                  onChange={(e) =>
+                    setEditDocForm({ ...editDocForm, description: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="p-3 bg-indigo-50/60 border border-indigo-100 rounded-xl space-y-1.5">
+                <label className="block font-bold text-indigo-900">
+                  📄 Tải lên lại / Thay thế file PDF (tùy chọn)
+                </label>
+                <p className="text-[11px] text-indigo-700">
+                  File hiện tại: {editingDoc.fileInfo?.fileName || "Chưa có file đính kèm"}
+                </p>
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={(e) => setReuploadPdfFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+                />
+                {reuploadPdfFile && (
+                  <p className="text-[11px] text-emerald-700 font-medium">
+                    ✓ Đã chọn file mới: {reuploadPdfFile.name} (sẽ tự động lưu vào CSDL & chia chunk AI)
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingDoc(null)}
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEditDoc}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {savingEditDoc ? "Đang lưu..." : "Lưu thay đổi"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

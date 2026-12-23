@@ -14,7 +14,7 @@ export async function PATCH(request, { params }) {
     const roles = user?.roles || (user?.role ? [user.role] : []);
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
     const isAllowed = roles.some((r) =>
-      ["SUPER_ADMIN", "SCHOOL_ADMIN", "LIBRARIAN"].includes(String(r).toUpperCase())
+      ["SUPER_ADMIN", "SCHOOL_ADMIN", "LIBRARIAN", "TEACHER"].includes(String(r).toUpperCase())
     );
 
     if (!isAllowed) {
@@ -54,6 +54,16 @@ export async function PATCH(request, { params }) {
     }
     if (body.description !== undefined) {
       updateData.Description = body.description ? String(body.description).trim() : null;
+    }
+    if (body.publisher !== undefined) {
+      updateData.Publisher = body.publisher ? String(body.publisher).trim() : null;
+    }
+    if (body.publicationYear !== undefined) {
+      const yr = parseInt(body.publicationYear, 10);
+      updateData.PublicationYear = Number.isFinite(yr) && yr > 0 ? yr : null;
+    }
+    if (body.documentTypeId) {
+      updateData.DocumentTypeId = BigInt(body.documentTypeId);
     }
     if (body.visibility === "PUBLIC" || body.visibility === "SCHOOL" || body.visibility === "INTERNAL") {
       updateData.Visibility = body.visibility;
@@ -136,7 +146,7 @@ export async function DELETE(_request, { params }) {
     const roles = user?.roles || (user?.role ? [user.role] : []);
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
     const isAllowed = roles.some((r) =>
-      ["SUPER_ADMIN", "SCHOOL_ADMIN", "LIBRARIAN"].includes(String(r).toUpperCase())
+      ["SUPER_ADMIN", "SCHOOL_ADMIN", "LIBRARIAN", "TEACHER"].includes(String(r).toUpperCase())
     );
 
     if (!isAllowed) {
