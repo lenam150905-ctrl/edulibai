@@ -525,11 +525,16 @@ export default function StudentDocumentDetailPage() {
               </div>
             ) : (
               doc.Files.map((file) => {
-                const isExternalUrl =
+                const isExternalHttp =
                   typeof file.StorageKey === "string" &&
                   (file.StorageKey.startsWith("http://") ||
-                    file.StorageKey.startsWith("https://") ||
-                    file.StorageKey.startsWith("/"));
+                    file.StorageKey.startsWith("https://"));
+                const viewHref = isExternalHttp
+                  ? file.StorageKey
+                  : `/api/documents/${doc.DocumentId}/download?mode=view`;
+                const downloadHref = isExternalHttp
+                  ? file.StorageKey
+                  : `/api/documents/${doc.DocumentId}/download`;
 
                 return (
                   <div
@@ -546,9 +551,9 @@ export default function StudentDocumentDetailPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {doc.Permissions?.CanView && isExternalUrl && (
+                      {doc.Permissions?.CanView && (
                         <a
-                          href={file.StorageKey}
+                          href={viewHref}
                           target="_blank"
                           rel="noreferrer"
                           className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100"
@@ -556,9 +561,9 @@ export default function StudentDocumentDetailPage() {
                           Mở xem
                         </a>
                       )}
-                      {doc.Permissions?.CanDownload && isExternalUrl && (
+                      {doc.Permissions?.CanDownload && (
                         <a
-                          href={file.StorageKey}
+                          href={downloadHref}
                           download={file.FileName}
                           className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
                         >

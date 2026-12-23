@@ -13,7 +13,7 @@ export async function GET(request) {
     const roles = user?.roles || (user?.role ? [user.role] : []);
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
     const isStaff = roles.some((r) =>
-      ["LIBRARIAN", "SCHOOL_ADMIN", "SUPER_ADMIN"].includes(String(r).toUpperCase())
+      ["LIBRARIAN", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN"].includes(String(r).toUpperCase())
     );
 
     if (!isStaff) {
@@ -132,7 +132,7 @@ export async function PATCH(request) {
     const roles = user?.roles || (user?.role ? [user.role] : []);
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
     const isStaff = roles.some((r) =>
-      ["LIBRARIAN", "SCHOOL_ADMIN", "SUPER_ADMIN"].includes(String(r).toUpperCase())
+      ["LIBRARIAN", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN"].includes(String(r).toUpperCase())
     );
 
     if (!isStaff) {

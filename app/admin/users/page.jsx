@@ -11,6 +11,7 @@ function UsersManagementContent() {
   const currentSchoolParam = searchParams.get("schoolId") || "all";
 
   const [users, setUsers] = useState([]);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [schools, setSchools] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedSchoolFilter, setSelectedSchoolFilter] = useState(currentSchoolParam);
@@ -89,6 +90,14 @@ function UsersManagementContent() {
         if (json.success) setSchools(json.data);
       })
       .catch((err) => console.error(err));
+
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((json) => {
+        const uid = json?.user?.userId || json?.data?.userId || json?.userId;
+        if (uid) setCurrentUserId(String(uid));
+      })
+      .catch(() => {});
   }, [searchParams]);
 
   const handleCreateUser = async (e) => {
@@ -502,7 +511,8 @@ function UsersManagementContent() {
                           {/* Khóa / Mở khóa */}
                           <button
                             onClick={() => handleToggleUserStatus(u.userId, u.isActive)}
-                            className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition ${
+                            disabled={String(u.userId) === currentUserId}
+                            className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed ${
                               u.isActive
                                 ? "text-amber-700 bg-amber-50 hover:bg-amber-100"
                                 : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
@@ -514,7 +524,8 @@ function UsersManagementContent() {
                           {/* Xóa user */}
                           <button
                             onClick={() => setDeletingUser(u)}
-                            className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                            disabled={String(u.userId) === currentUserId || u.roles?.includes("SUPER_ADMIN")}
+                            className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
                             title="Xóa tài khoản"
                           >
                             🗑️
@@ -598,8 +609,9 @@ function UsersManagementContent() {
                 </label>
                 <select
                   value={editForm.roleCode}
+                  disabled={String(editingUser.userId) === currentUserId || editingUser.roles?.includes("SUPER_ADMIN")}
                   onChange={(e) => setEditForm({ ...editForm, roleCode: e.target.value })}
-                  className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
+                  className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed"
                 >
                   <option value="TEACHER">TEACHER (Giảng viên / Thủ thư)</option>
                   <option value="STUDENT">STUDENT (Sinh viên)</option>

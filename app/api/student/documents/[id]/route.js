@@ -18,7 +18,14 @@ export async function GET(request, { params }) {
 
     // Lấy ID tài liệu từ URL param
     const resolvedParams = await params;
-    const documentId = BigInt(resolvedParams.id);
+    const rawId = String(resolvedParams?.id || "").trim();
+    if (!/^\d+$/.test(rawId)) {
+      return NextResponse.json(
+        { success: false, message: "Mã tài liệu không hợp lệ." },
+        { status: 400 }
+      );
+    }
+    const documentId = BigInt(rawId);
 
     // 1. Truy vấn tài liệu và các bảng liên quan
     const document = await prisma.document.findUnique({
@@ -127,17 +134,15 @@ export async function GET(request, { params }) {
       }),
     ]);
 
-    // 4. Xác định quyền Đọc (CanView) và Tải (CanDownload) từ License
-    let canView = true; // Mặc định được đọc nếu hợp lệ về Visibility
-    let canDownload = false; // Mặc định không cho tải trừ khi License cho phép
+    // 4. Xác định quyền Đọc (CanView) và Tải (CanDownload) từ License đang hoạt động
+    const activeLicenses = (document.DocumentAccess || [])
+      .map((a) => a.License)
+      .filter((l) => l && l.IsActive);
 
-    if (document.DocumentAccess && document.DocumentAccess.length > 0) {
-      const activeLicense = document.DocumentAccess[0]?.License;
-      if (activeLicense) {
-        canView = activeLicense.CanView;
-        canDownload = activeLicense.CanDownload;
-      }
-    }
+    const canView = !activeLicenses.some((l) => l.CanView === false);
+    const canDownload =
+      !activeLicenses.some((l) => l.CanDownload === false) &&
+      (activeLicenses.length === 0 || activeLicenses.some((l) => l.CanDownload === true));
 
     // 5. Chuẩn hóa dữ liệu phản hồi
     const responseData = {
@@ -176,7 +181,7 @@ export async function GET(request, { params }) {
       Permissions: {
         CanView: canView,
         CanDownload: canDownload,
-        IsOwnerSchool: isOwnerSchool,
+        IsOwnerSchool: Boolean(isOwnerSchool),
       },
       UserInteraction: {
         IsFavorited: !!favorite,

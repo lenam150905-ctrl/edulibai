@@ -9,7 +9,7 @@ export async function GET(request) {
     const roles = currentUser?.roles || (currentUser?.role ? [currentUser.role] : []);
     
     const isAuthorized = roles.some((r) =>
-      ["LIBRARIAN", "SCHOOL_ADMIN", "SUPER_ADMIN"].includes(String(r).toUpperCase())
+      ["LIBRARIAN", "TEACHER", "SCHOOL_ADMIN", "SUPER_ADMIN"].includes(String(r).toUpperCase())
     );
 
     if (!isAuthorized) {

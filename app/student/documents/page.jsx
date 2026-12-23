@@ -291,7 +291,12 @@ export default function StudentDocumentsPage() {
                   </div>
 
                   <h3 className="mt-2 line-clamp-2 text-lg font-bold text-slate-900">
-                    {doc.Title || "Chưa có tiêu đề"}
+                    <Link
+                      href={`/student/documents/${doc.DocumentId}`}
+                      className="hover:text-teal-700 transition"
+                    >
+                      {doc.Title || "Chưa có tiêu đề"}
+                    </Link>
                   </h3>
 
                   <p className="mt-1 line-clamp-1 text-xs text-slate-500">

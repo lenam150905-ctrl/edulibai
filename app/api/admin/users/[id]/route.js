@@ -41,9 +41,13 @@ export async function PATCH(request, { params }) {
       );
     }
 
+    const currentUserId = (user.userId || user.id)?.toString();
+    const isSelf = currentUserId === id;
+    const isTargetSuper = existingUser.UserRole.some((ur) => ur.Role.RoleCode === "SUPER_ADMIN");
+    const targetCurrentRole = existingUser.UserRole[0]?.Role?.RoleCode || null;
+
     // Bảo vệ: School Admin không được sửa tài khoản thuộc trường khác hoặc tài khoản Super Admin
     if (!isSuperAdmin) {
-      const isTargetSuper = existingUser.UserRole.some((ur) => ur.Role.RoleCode === "SUPER_ADMIN");
       if (isTargetSuper || existingUser.SchoolId?.toString() !== user.schoolId) {
         return NextResponse.json(
           { success: false, message: "Bạn chỉ có quyền quản trị người dùng thuộc trường của mình." },
@@ -57,6 +61,25 @@ export async function PATCH(request, { params }) {
       finalIsActive = Boolean(isActive);
     } else if (status !== undefined) {
       finalIsActive = status === "ACTIVE";
+    }
+
+    // Bảo vệ: Không được tự khóa tài khoản của chính mình
+    if (isSelf && finalIsActive === false) {
+      return NextResponse.json(
+        { success: false, message: "Không thể tự khóa tài khoản của chính mình." },
+        { status: 403 }
+      );
+    }
+
+    // Bảo vệ: Không được tự sửa vai trò của chính mình hoặc sửa vai trò của Super Admin khác
+    if (roleCode && (isSelf || isTargetSuper) && roleCode !== targetCurrentRole) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Không được phép thay đổi vai trò của tài khoản Super Admin hoặc chính mình.",
+        },
+        { status: 403 }
+      );
     }
 
     let passwordHash = undefined;

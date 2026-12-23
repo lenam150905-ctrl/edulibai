@@ -207,7 +207,7 @@ export default function SchoolUsersManagementPage() {
         <div>
           <h1 className="text-xl font-bold text-gray-900">Quản lý Tài khoản Trường học</h1>
           <p className="text-xs text-gray-500">
-            Cấp phát tài khoản Giảng viên (TEACHER), Thủ thư (LIBRARIAN) và Sinh viên (STUDENT) trực thuộc trường
+            Cấp phát tài khoản Giảng viên / Thủ thư (TEACHER) và Sinh viên (STUDENT) trực thuộc trường
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -291,8 +291,7 @@ export default function SchoolUsersManagementPage() {
                 onChange={(e) => setNewUser({ ...newUser, roleCode: e.target.value })}
                 className="w-full text-xs px-3 py-2 border border-gray-200 rounded-xl outline-none focus:border-[#FF9800] focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
               >
-                <option value="TEACHER">Giảng viên (TEACHER)</option>
-                <option value="LIBRARIAN">Thủ thư (LIBRARIAN)</option>
+                <option value="TEACHER">Giảng viên / Thủ thư (TEACHER)</option>
                 <option value="STUDENT">Sinh viên (STUDENT)</option>
               </select>
             </div>
@@ -504,8 +503,7 @@ export default function SchoolUsersManagementPage() {
                   onChange={(e) => setEditForm({ ...editForm, roleCode: e.target.value })}
                   className="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#FF9800] bg-white font-medium"
                 >
-                  <option value="TEACHER">Giảng viên (TEACHER)</option>
-                  <option value="LIBRARIAN">Thủ thư (LIBRARIAN)</option>
+                  <option value="TEACHER">Giảng viên / Thủ thư (TEACHER)</option>
                   <option value="STUDENT">Sinh viên (STUDENT)</option>
                 </select>
               </div>
