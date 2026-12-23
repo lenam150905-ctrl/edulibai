@@ -49,6 +49,7 @@ export async function GET(request) {
           select: {
             Title: true,
             DocumentCode: true,
+            Description: true,
             SchoolId: true,
           },
         },
@@ -72,13 +73,14 @@ export async function GET(request) {
       });
     }
 
-    // 2. BM25 Baseline: Tính điểm từ khóa đối chứng (ưu tiên tiêu đề & mã tài liệu)
+    // 2. BM25 Baseline: Tính điểm từ khóa đối chứng (ưu tiên tiêu đề, mô tả & mã tài liệu)
     const bm25Docs = chunks.map((c) => {
       const title = c.Document.Title || "";
+      const desc = c.Document.Description || "";
       const code = c.Document.DocumentCode || "";
       return {
         id: c.ChunkId.toString(),
-        text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
+        text: `${title} ${title} ${desc} ${code} ${c.Content || ""}`.trim(),
       };
     });
     const bm25Scores = calculateBM25(query, bm25Docs);
@@ -86,10 +88,16 @@ export async function GET(request) {
 
     // 3. Vector Search: Chỉ tải VectorData cho tập ứng viên (tối đa 60 top BM25 + 20 mới nhất có Embedding)
     const candidateSet = new Set(bm25Scores.slice(0, 60).map((item) => item.id));
-    for (const c of chunks) {
-      if (candidateSet.size >= 80) break;
-      if (c.Embedding && c.Embedding.length > 0) {
+    const perDocCount = new Map();
+    const sortedAsc = [...chunks].sort((a, b) => Number(a.ChunkId - b.ChunkId));
+    for (const c of sortedAsc) {
+      if (candidateSet.size >= 150) break;
+      if (!c.Embedding || c.Embedding.length === 0) continue;
+      const docKey = c.DocumentId.toString();
+      const count = perDocCount.get(docKey) || 0;
+      if (count < 5) {
         candidateSet.add(c.ChunkId.toString());
+        perDocCount.set(docKey, count + 1);
       }
     }
     const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));

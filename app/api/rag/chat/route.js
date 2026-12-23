@@ -132,6 +132,7 @@ export async function POST(request) {
             select: {
               Title: true,
               DocumentCode: true,
+              Description: true,
             },
           },
           Embedding: {
@@ -146,23 +147,30 @@ export async function POST(request) {
       });
 
       if (chunks.length > 0) {
-        // 3.1. Chấm điểm BM25 (ưu tiên tiêu đề & mã tài liệu để khớp tốt các câu hỏi theo tên sách/môn học)
+        // 3.1. Chấm điểm BM25 (ưu tiên tiêu đề, mô tả & mã tài liệu để khớp tốt các câu hỏi theo tên sách/môn học)
         const bm25Docs = chunks.map((c) => {
           const title = c.Document.Title || "";
+          const desc = c.Document.Description || "";
           const code = c.Document.DocumentCode || "";
           return {
             id: c.ChunkId.toString(),
-            text: `${title} ${title} ${code} ${c.Content || ""}`.trim(),
+            text: `${title} ${title} ${desc} ${code} ${c.Content || ""}`.trim(),
           };
         });
         const bm25Ranked = calculateBM25(query, bm25Docs);
 
-        // 3.2. Chỉ tải VectorData cho tập ứng viên (tối đa 60 top BM25 + 20 chunk mới nhất có Embedding) để tránh lag DB
+        // 3.2. Chỉ tải VectorData cho tập ứng viên (top 60 BM25 + tối đa 5 chunk đại diện cho mỗi tài liệu) để vừa nhanh vừa không bỏ sót sách khác ngôn ngữ
         const candidateSet = new Set(bm25Ranked.slice(0, 60).map((item) => item.id));
-        for (const c of chunks) {
-          if (candidateSet.size >= 80) break;
-          if (c.Embedding && c.Embedding.length > 0) {
+        const perDocCount = new Map();
+        const sortedAsc = [...chunks].sort((a, b) => Number(a.ChunkId - b.ChunkId));
+        for (const c of sortedAsc) {
+          if (candidateSet.size >= 150) break;
+          if (!c.Embedding || c.Embedding.length === 0) continue;
+          const docKey = c.DocumentId.toString();
+          const count = perDocCount.get(docKey) || 0;
+          if (count < 5) {
             candidateSet.add(c.ChunkId.toString());
+            perDocCount.set(docKey, count + 1);
           }
         }
         const candidateIds = Array.from(candidateSet).map((id) => BigInt(id));
