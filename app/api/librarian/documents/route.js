@@ -466,7 +466,7 @@ export async function POST(request) {
           ISBN: isbn?.trim() || null,
           LanguageCode: languageCode,
           PageCount: detectedPageCount,
-          Visibility: visibility === "PUBLIC" ? "PUBLIC" : "SCHOOL",
+          Visibility: ["PUBLIC", "SCHOOL", "INTERNAL"].includes(visibility) ? visibility : "SCHOOL",
           Status: "ACTIVE",
         },
       });

@@ -392,6 +392,7 @@ const [pdfFile, setPdfFile] = useState(null);
           <option value="ALL">Tất cả phạm vi</option>
           <option value="SCHOOL">🏛️ Nội bộ trường</option>
           <option value="PUBLIC">🌐 Toàn mạng liên trường</option>
+          <option value="INTERNAL">🔒 Riêng tư</option>
         </select>
       </div>
 
@@ -461,10 +462,16 @@ const [pdfFile, setPdfFile] = useState(null);
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           doc.visibility === "PUBLIC"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-blue-50 text-blue-700 border border-blue-200"
+                            : doc.visibility === "INTERNAL"
+                              ? "bg-gray-100 text-gray-700 border border-gray-200"
+                              : "bg-blue-50 text-blue-700 border border-blue-200"
                         }`}
                       >
-                        {doc.visibility === "PUBLIC" ? "🌐 Toàn mạng" : "🏛️ Nội bộ"}
+                        {doc.visibility === "PUBLIC"
+                          ? "🌐 Toàn mạng"
+                          : doc.visibility === "INTERNAL"
+                            ? "🔒 Riêng tư"
+                            : "🏛️ Nội bộ"}
                       </span>
                     </td>
                     <td className="py-3.5 px-5 text-center">
@@ -603,6 +610,7 @@ const [pdfFile, setPdfFile] = useState(null);
                   >
                     <option value="SCHOOL">🏛️ Nội bộ trường</option>
                     <option value="PUBLIC">🌐 Công khai toàn mạng EduLib</option>
+                    <option value="INTERNAL">🔒 Riêng tư</option>
                   </select>
                 </div>
               </div>
@@ -893,6 +901,7 @@ const [pdfFile, setPdfFile] = useState(null);
                   >
                     <option value="SCHOOL">🏛️ Nội bộ trường</option>
                     <option value="PUBLIC">🌐 Toàn mạng (Công khai)</option>
+                    <option value="INTERNAL">🔒 Riêng tư</option>
                   </select>
                 </div>
               </div>
